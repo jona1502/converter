@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { toAction, toSettings } from './helpers/steps';
 
 // API-Doubles belegen Ablauf und Darstellung des Audiowerkzeugs, keine echte Kodierung.
 
@@ -90,8 +91,9 @@ test('320 px: Auswahl lädt nichts hoch, ist beschrieben und gibt den Fokus nach
   for (const part of ['.mp3', '.wav', '.flac', '.ogg', 'audio/mpeg', 'audio/wav', 'audio/flac', 'audio/ogg']) expect(accept).toContain(part);
   const longName = `${'Sehr-langer-Audiodateiname-ohne-Kuerzung-'.repeat(4)}.wav`;
   await page.locator('input[type=file]').setInputFiles([wav(longName), wav()]);
-  await expect(page.getByRole('button', { name: 'Konvertieren', exact: true })).toBeEnabled();
   await expect(page.locator('.file-row').first()).toContainText('Original: WAV');
+  await toAction(page);
+  await expect(page.getByRole('button', { name: 'Konvertieren', exact: true })).toBeEnabled();
   expect(uploads).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   expect((await axe(page)).violations).toEqual([]);
@@ -109,6 +111,7 @@ test('1440 px: ausdrücklicher Start sendet Optionen, Ergebnis zeigt Original, E
   await page.route('**/api/v1/jobs', route => { requests.push(route.request()); return route.fulfill({ status: 202, json: succeeded() }); });
   await page.locator('input[type=file]').setInputFiles(wav());
   await expect(page.getByLabel('Zielformat', { exact: true })).toHaveValue('mp3');
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   const row = page.locator('.file-row');
   await expect(row.getByRole('link', { name: /Herunterladen/ })).toBeVisible();
@@ -126,6 +129,7 @@ test('1440 px: ausdrücklicher Start sendet Optionen, Ergebnis zeigt Original, E
   expect((await axe(page)).violations).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('audio-ergebnis-1440.png'), fullPage: true, style: hideToolbar });
   // Einstellungen nach dem Ergebnis ändern: Hinweis, dass die Ergebnisse veraltet sind.
+  await toSettings(page);
   await page.getByLabel('Zielformat', { exact: true }).selectOption('flac');
   await expect(page.getByText(/Die Einstellungen wurden geändert/)).toBeVisible();
 });
@@ -136,6 +140,7 @@ test('Qualität erscheint nur bei MP3 und OGG und wird nur dort gesendet', async
   await page.route('**/api/v1/jobs', route => { requests.push(route.request()); return route.fulfill({ status: 202, json: succeeded() }); });
   const select = page.getByLabel('Zielformat', { exact: true });
   const slider = page.getByRole('slider', { name: 'Qualität' });
+  await toSettings(page);
   await expect(slider).toHaveValue('80');
   await expect(slider).toHaveAccessibleDescription(/größere Dateien/);
   await select.selectOption('ogg');
@@ -145,11 +150,14 @@ test('Qualität erscheint nur bei MP3 und OGG und wird nur dort gesendet', async
     await expect(slider).toHaveCount(0);
   }
   await page.locator('input[type=file]').setInputFiles(wav());
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   await expect(page.locator('a[download]')).toHaveCount(1);
   expect(optionsOf(requests[0]!)).toEqual({ tool: 'audio-convert', format: 'flac', channels: 'original' });
+  await toSettings(page);
   await select.selectOption('ogg');
   await slider.fill('35');
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   await expect.poll(() => requests.length).toBe(2);
   expect(optionsOf(requests[1]!)).toEqual({ tool: 'audio-convert', format: 'ogg', channels: 'original', quality: 0.35 });
@@ -163,11 +171,13 @@ test('Mono wird gesendet und im Ergebnis angezeigt; gleiches Format erhält „-
     return route.fulfill({ status: 202, json: succeeded({ format: 'wav', durationSeconds: 0.1, sampleRate: 8000, channels: 1, qualityApplied: false }, 1644) });
   });
   const channels = page.getByRole('group', { name: 'Kanäle', exact: true });
+  await toSettings(page);
   await expect(channels).toHaveAccessibleDescription(/Mono mischt alle Kanäle/);
   await expect(channels.getByRole('radio', { name: 'Wie im Original' })).toBeChecked();
   await channels.getByRole('radio', { name: 'Mono' }).check();
   await page.getByLabel('Zielformat', { exact: true }).selectOption('wav');
   await page.locator('input[type=file]').setInputFiles(wav('stereo.wav', { channels: 2 }));
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   const result = page.locator('.file-row').getByRole('group', { name: 'Ergebnis', exact: true });
   await expect(result).toContainText('Mono');
@@ -190,6 +200,7 @@ for (const [code, message] of processingErrors) {
     await prepare(page);
     await page.route('**/api/v1/jobs', route => route.fulfill({ status: 202, json: failed(code) }));
     await page.locator('input[type=file]').setInputFiles(wav());
+    await toAction(page);
     await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
     const row = page.locator('.file-row[data-status="error"]');
     await expect(row.locator('.field-error')).toContainText(message);
@@ -203,6 +214,7 @@ for (const [status, code, message] of [[415, 'unsupported-type', /keine unterst�
     await prepare(page);
     await page.route('**/api/v1/jobs', route => route.fulfill({ status, json: { error: { code } } }));
     await page.locator('input[type=file]').setInputFiles(wav());
+    await toAction(page);
     await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
     await expect(page.locator('.file-row[data-status="error"] .field-error')).toContainText(message);
   });
@@ -223,6 +235,7 @@ test('Vorprüfung lehnt fremde Signaturen, M4A und zu große Dateien ohne Upload
   await expect(rows.nth(0).locator('.field-error')).toContainText('keine unterstützte Audiodatei');
   await expect(rows.nth(1).locator('.field-error')).toContainText('M4A- und AAC-Dateien werden nicht unterstützt');
   await expect(rows.nth(2).locator('.field-error')).toContainText('zu groß');
+  await toAction(page);
   await expect(page.getByRole('button', { name: 'Konvertieren', exact: true })).toBeDisabled();
   await expect(page.getByTestId('live-region')).toHaveText('Prüfung abgeschlossen: 0 Dateien bereit, 3 Dateien nicht verwendbar.');
   expect((await axe(page)).violations).toEqual([]);
@@ -247,6 +260,7 @@ test('Alle entfernen während der Verarbeitung verwirft Status und setzt den Fok
     ? route.fulfill({ status: 204 })
     : route.fulfill({ json: { ...succeeded(), state: 'running', phase: 'encode', results: [] } }));
   await page.locator('input[type=file]').setInputFiles(wav());
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   await expect(page.locator('.file-row .badge')).toContainText('Wird verarbeitet');
   await page.getByRole('button', { name: 'Alle entfernen', exact: true }).click();
@@ -259,6 +273,7 @@ test('Server ohne Audiounterstützung sperrt Auswahl und Start mit Begründung',
   await prepare(page, { audio: null });
   await expect(page.getByRole('alert')).toContainText('Der Verarbeitungsserver ist nicht verfügbar');
   await expect(page.getByRole('button', { name: 'Dateien auswählen', exact: true })).toBeDisabled();
+  await toAction(page);
   await expect(page.getByRole('button', { name: 'Konvertieren', exact: true })).toBeDisabled();
   await expect(page.getByText('Der Server unterstützt dieses Werkzeug nicht.', { exact: true })).toBeVisible();
 });

@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { expect, test, type Page } from '@playwright/test';
+import { toAction } from './helpers/steps';
 
 // API-Doubles: „Alle als ZIP speichern“ für Bild- und PDF-Werkzeuge.
 
@@ -49,12 +50,14 @@ for (const [path, tool, action] of [
     await input.setInputFiles(files('a.png'));
     await expect(page.locator('.file-row').first()).toBeVisible();
     const run = page.getByRole('button', { name: action, exact: true });
+    await toAction(page);
     await expect(run).toBeEnabled();
     await run.click();
     await expect(page.locator('.file-row').getByRole('link', { name: /Herunterladen/ })).toBeVisible();
     await expect(zip).toHaveCount(0);
     await page.getByRole('button', { name: 'Alle entfernen', exact: true }).click();
     await input.setInputFiles(files('b.png', 'c.png'));
+    await toAction(page);
     await expect(run).toBeEnabled();
     await run.click();
     await expect(zip).toBeVisible();
@@ -77,6 +80,7 @@ test('PDF-Komprimierung: ZIP-Link mit allen Varianten eines Auftrags', async ({ 
   await page.route('**/api/v1/jobs', route => route.fulfill({ status: 202, json: job }));
   await page.goto('/pdf/komprimieren');
   await page.getByLabel('PDF-Datei', { exact: true }).setInputFiles({ name: 'beispiel.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(20000, 'x') });
+  await toAction(page);
   await page.getByRole('button', { name: 'Komprimieren', exact: true }).click();
   const zip = page.getByRole('link', { name: 'Alle als ZIP speichern' });
   await expect(zip).toBeVisible();

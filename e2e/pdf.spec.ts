@@ -1,12 +1,14 @@
 import {expect,test} from '@playwright/test';
 import {Buffer} from 'node:buffer';
 import {PDFDocument} from '@cantoo/pdf-lib';
+import {toAction} from './helpers/steps';
 async function fixture(){const doc=await PDFDocument.create();doc.addPage().drawText('Server-PDF');return {name:'test.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())};}
 test('PDF erst nach Klick hochladen, drei echte Ergebnisse herunterladen und löschen',async({page})=>{
  await page.goto('/pdf/komprimieren');
  await expect(page.getByRole('button',{name:'PDF auswählen',exact:true})).toBeEnabled();
  const uploads:string[]=[];page.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/jobs'))uploads.push(r.url());});
  await page.getByLabel('PDF-Datei',{exact:true}).setInputFiles(await fixture());
+ await toAction(page);
  await expect(page.getByRole('button',{name:'Komprimieren',exact:true})).toBeEnabled();
  expect(uploads).toHaveLength(0);
  await page.getByRole('button',{name:'Komprimieren',exact:true}).click();
@@ -22,6 +24,7 @@ test('PDF erst nach Klick hochladen, drei echte Ergebnisse herunterladen und lö
 test('beschädigte PDF nach ausdrücklichem Start verständlich ablehnen',async({page})=>{
  await page.goto('/pdf/komprimieren');await expect(page.getByRole('button',{name:'PDF auswählen',exact:true})).toBeEnabled();
  await page.getByLabel('PDF-Datei',{exact:true}).setInputFiles({name:'kaputt.pdf',mimeType:'application/pdf',buffer:Buffer.from('keine PDF')});
+ await toAction(page);
  await page.getByRole('button',{name:'Komprimieren',exact:true}).click();
  await expect(page.locator('p.notice-error')).toContainText('keine erkennbare PDF');await expect(page.locator('a[download]')).toHaveCount(0);
 });

@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { toAction, toSettings } from './helpers/steps';
 
 // Die Server-API ist gemockt: Diese Tests prüfen Oberfläche, Optionen und Datenschutzverhalten,
 // nicht die PDF-Verarbeitung (siehe pdf-rotate-stack.spec.ts für den echten Server).
@@ -37,6 +38,7 @@ test('Auswahl bleibt lokal; ausdrücklicher Start sendet vollständige Optionen 
   await page.route('**/api/v1/jobs', route => { bodies.push(route.request().postData() ?? ''); return route.fulfill({ status: 202, json: succeeded() }); });
   await page.route('**/api/v1/jobs/one', route => route.request().method() === 'DELETE' ? (deleted++, route.fulfill({ status: 204 })) : route.fulfill({ json: succeeded() }));
   await page.locator('input[type=file]').setInputFiles(pdf);
+  await toAction(page);
   await expect(start(page)).toBeEnabled();
   expect(bodies).toHaveLength(0);
   await start(page).click();
@@ -67,9 +69,12 @@ test('Winkel und Seitenbereich landen unverändert in den Optionen', async ({ pa
   await pages.fill('3-1');
   await expect(page.locator('.field-error')).toContainText('umgekehrt');
   await expect(pages).toHaveAttribute('aria-invalid', 'true');
+  await toAction(page);
   await expect(start(page)).toBeDisabled();
+  await toSettings(page);
   await pages.fill(' 1-2 , 4 ');
   await expect(page.locator('.field-error')).toHaveCount(0);
+  await toAction(page);
   await expect(start(page)).toBeEnabled();
   await start(page).click();
   await expect(page.locator('a[download]')).toBeVisible();
@@ -82,10 +87,12 @@ test('Datei ohne PDF-Signatur und leere Seitenangabe lösen keinen Upload aus', 
   page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/api/v1/jobs')) creates.push(request.url()); });
   await page.locator('input[type=file]').setInputFiles({ name: 'foto.pdf', mimeType: 'application/pdf', buffer: Buffer.from('kein pdf') });
   await expect(page.locator('.file-row .field-error')).toContainText('keine erkennbare PDF');
+  await toAction(page);
   await expect(start(page)).toBeDisabled();
   await page.getByRole('button', { name: 'Alle entfernen', exact: true }).click();
   await page.locator('input[type=file]').setInputFiles(pdf);
   await page.getByRole('radio', { name: 'Bestimmte Seiten' }).check();
+  await toAction(page);
   await expect(start(page)).toBeDisabled();
   expect(creates).toHaveLength(0);
 });
@@ -95,6 +102,7 @@ test('Verschlüsselte PDF: verständlicher Fehler ohne Download', async ({ page 
   await page.route('**/api/v1/jobs', route => route.fulfill({ status: 202, json: { id: 'one', state: 'queued', expiresAt: new Date(Date.now() + 60_000).toISOString(), input: { size: 100 }, results: [] } }));
   await page.route('**/api/v1/jobs/one', route => route.fulfill({ json: { id: 'one', state: 'failed', expiresAt: new Date(Date.now() + 60_000).toISOString(), input: { size: 100 }, error: { code: 'encrypted' }, results: [] } }));
   await page.locator('input[type=file]').setInputFiles(pdf);
+  await toAction(page);
   await start(page).click();
   await expect(page.locator('.file-row[data-status="error"] .field-error')).toContainText('Verschlüsselte PDFs werden nicht unterstützt');
   await expect(page.locator('a[download]')).toHaveCount(0);
@@ -104,6 +112,7 @@ test('Fehlende Server-Verfügbarkeit sperrt Auswahl und Start', async ({ page })
   await prepare(page, value => ({ ...value, pdfRotate: { ...value.pdfRotate, available: false }, tools: ['image-convert'] }), false);
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(picker(page)).toBeDisabled();
+  await toAction(page);
   await expect(start(page)).toBeDisabled();
 });
 

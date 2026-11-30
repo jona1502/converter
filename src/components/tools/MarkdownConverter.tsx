@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { formatBytes } from '../../lib/format';
 import { DEFAULT_MARKDOWN_SETTINGS, MARKDOWN_ACCEPT, MARKDOWN_ORIENTATIONS, MARKDOWN_PAGE_SIZES, markdownPageLabel, type MarkdownSettings } from '../../lib/markdown';
-import { ActionBar } from './ActionBar';
+import { ActionBar, ResultsActions } from './ActionBar';
 import { DropZone } from './DropZone';
 import { EntryList, MetadataGroup } from './FileList';
 import { BrowserSupportNotice } from './notices';
 import { ToolWorkspace } from './ToolWorkspace';
 import { useInitialFiles, type ToolProps } from './useInitialFiles';
 import { useMarkdownBatch, type MarkdownEntry } from './useMarkdownBatch';
+
+/** Grund für den gesperrten Start, wenn der Server das Werkzeug nicht anbietet. */
+const UNAVAILABLE = 'Markdown zu PDF ist derzeit nicht verfügbar.';
 
 function PageChoice<T extends string>({ legend, options, value, onChange, disabled }: {
   legend: string; options: ReadonlyArray<{ value: T; label: string }>; value: T; onChange: (value: T) => void; disabled: boolean;
@@ -60,29 +63,31 @@ export default function MarkdownConverter({ initialFiles }: ToolProps) {
   const focus = () => button.current?.focus();
   let disabledReason: string | null = null;
   if (!hydrated || support.status === 'checking') disabledReason = 'Die Verfügbarkeit wird geprüft …';
-  else if (support.status === 'unsupported') disabledReason = 'Markdown zu PDF ist derzeit nicht verfügbar.';
+  else if (support.status === 'unsupported') disabledReason = UNAVAILABLE;
   else if (isProcessing) disabledReason = 'Die PDF wird erstellt.';
   else if (counts.checking) disabledReason = 'Die Datei wird geprüft.';
   else if (!counts.processable) disabledReason = 'Wählen Sie zuerst eine verwendbare Markdown-Datei aus.';
-  return <div className="flex flex-col gap-8">
-    <BrowserSupportNotice support={support} />
-    <ToolWorkspace selectionTitle="Markdown-Datei auswählen" selection={<>
+  return <div className="flex flex-col gap-4">
+    <BrowserSupportNotice support={support} unavailable={UNAVAILABLE} />
+    <ToolWorkspace selectionTitle="Markdown-Datei auswählen" fileCount={counts.total} ready={counts.checking === 0 && counts.processable > 0} selectionButtonRef={button}
+      resultsActions={<ResultsActions onReset={reset} total={counts.total} />}
+      resultNotice={message && <p className="notice notice-error" role="alert">{message}</p>}
+      selection={<>
       <DropZone accept={MARKDOWN_ACCEPT} multiple={false} disabled={!hydrated || support.status !== 'ready'} onFiles={handleFiles} buttonRef={button} title="Markdown-Datei hierher ziehen">
         <p>Eine .md- oder .markdown-Datei in UTF-8, optional mit BOM. Höchstens {formatBytes(limits.maxFileBytes)}; keine leeren Dateien oder Binärdaten.</p>
       </DropZone>
-      {message && <p className="notice notice-error" role="alert">{message}</p>}
     </>} settings={<>
       <PageChoice legend="Seitenformat" options={MARKDOWN_PAGE_SIZES} value={settings.pageSize} disabled={isProcessing} onChange={pageSize => setSettings(current => ({ ...current, pageSize }))} />
       <PageChoice legend="Ausrichtung" options={MARKDOWN_ORIENTATIONS} value={settings.orientation} disabled={isProcessing} onChange={orientation => setSettings(current => ({ ...current, orientation }))} />
       <p className="hint">PDF mit auswählbarem Text, standardmäßig A4-Hochformat. Höchstens {limits.maxPages} Seiten und {formatBytes(limits.maxOutputBytes)} Ausgabe; Zeitlimit 120 Sekunden.</p>
       <p className="hint">Die eingebettete Schrift unterstützt das lateinische Alphabet und deutsche Umlaute. CJK-Zeichen und Emoji werden nicht vollständig unterstützt.</p>
-    </>} actionTitle="PDF erstellen" action={<ActionBar processLabel="PDF erstellen" onProcess={() => { setAnnouncement('PDF-Erstellung gestartet.'); void batch.process(settings).then(() => setAnnouncement('Verarbeitung beendet. Ergebnis oder Fehler steht in der Dateiliste.')); }} onReset={reset} counts={counts} isProcessing={isProcessing} progress={batch.progress} disabledReason={disabledReason} />}
+    </>} actionTitle="PDF erstellen" action={<ActionBar processLabel="PDF erstellen" onProcess={() => { setAnnouncement('PDF-Erstellung gestartet.'); void batch.process(settings).then(() => setAnnouncement('Verarbeitung beendet. Ergebnis oder Fehler steht in der Dateiliste.')); }} counts={counts} isProcessing={isProcessing} progress={batch.progress} disabledReason={disabledReason} />}
       resultsHeadingId={heading} resultsHint="Nach dem ausdrücklichen Start erscheint hier Ihre PDF zum Herunterladen."
       results={<EntryList entries={batch.entries} onRemove={() => { batch.remove(); setMessage(null); setAnnouncement('Datei entfernt.'); }} onEmptied={focus} labelledBy={heading} originalPrefix={() => 'Markdown · '} renderResult={renderResult} />} />
-    <div className="notice notice-info text-sm">
-      <p className="notice-title">Unterstützte Markdown-Inhalte</p>
-      <p className="mt-1">Überschriften, Absätze, Listen, Zitate, Links, Tabellen und Codeblöcke. Lange Zeilen und Tabellenzellen werden umgebrochen; Tabellenköpfe werden auf Folgeseiten wiederholt. Bilder erscheinen nur als Alternativtext und werden nicht geladen. HTML wird nicht ausgeführt; aktive Links sind auf https, http und mailto begrenzt. Eigenes CSS, JavaScript, Mermaid und LaTeX werden nicht unterstützt.</p>
-    </div>
+    <details className="info-details">
+      <summary>Unterstützte Markdown-Inhalte</summary>
+      <p>Überschriften, Absätze, Listen, Zitate, Links, Tabellen und Codeblöcke. Lange Zeilen und Tabellenzellen werden umgebrochen; Tabellenköpfe werden auf Folgeseiten wiederholt. Bilder erscheinen nur als Alternativtext und werden nicht geladen. HTML wird nicht ausgeführt; aktive Links sind auf https, http und mailto begrenzt. Eigenes CSS, JavaScript, Mermaid und LaTeX werden nicht unterstützt.</p>
+    </details>
     <div aria-live="polite" className="sr-only" data-testid="live-region">{announcement}</div>
   </div>;
 }

@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 interface ToolWorkspaceProps {
   readonly selection: ReactNode;
@@ -10,9 +10,23 @@ interface ToolWorkspaceProps {
   readonly resultsHeadingId: string;
   readonly resultNotice?: ReactNode;
   readonly resultsHint?: string;
+  /** Anzahl der gelisteten Dateien, auch nicht verwendbarer (0 oder 1 bei Werkzeugen für eine Datei). */
+  readonly fileCount: number;
+  /** Die Auswahl ist für dieses Werkzeug verwendbar; der Wechsel false → true führt von Schritt 1 zu Schritt 2. */
+  readonly ready: boolean;
+  /** Auswahl-Button in Schritt 1; erhält nach dem Leeren der Liste den Fokus. */
+  readonly selectionButtonRef: RefObject<HTMLButtonElement | null>;
+  /** Aktionen in der Kopfzeile der Ergebnisse, z. B. „Alle entfernen“ (siehe ResultsActions). */
+  readonly resultsActions?: ReactNode;
 }
 
-/** Nur Layout: Auswahl, Einstellungen, Start und Ergebnisse behalten ihre DOM-Reihenfolge. */
+type FocusJob = { readonly kind: 'panel'; readonly preventScroll: boolean } | { readonly kind: 'picker' } | null;
+
+/**
+ * Zwei sichtbare Bereiche: das Schrittpanel (Auswahl, Einstellungen, Start) und „Dateien und Ergebnisse“.
+ * Alle drei Panels bleiben montiert (Zustand und Fokusziele der Werkzeuge), nur eines ist sichtbar.
+ * Die Schrittleiste ist immer bedienbar, damit Einstellungen schon vor der Dateiwahl erreichbar sind.
+ */
 export function ToolWorkspace({
   selection,
   selectionTitle = 'Bilder auswählen',
@@ -23,30 +37,115 @@ export function ToolWorkspace({
   resultsHeadingId,
   resultNotice,
   resultsHint,
+  fileCount,
+  ready,
+  selectionButtonRef,
+  resultsActions,
 }: ToolWorkspaceProps) {
   const id = useId();
+  const [step, setStep] = useState(0);
+  const stepRef = useRef(0);
+  stepRef.current = step;
+  const panels = useRef<Array<HTMLElement | null>>([null, null, null]);
+  const pending = useRef<FocusJob>(null);
+  const prevReady = useRef(false);
+  const prevCount = useRef(fileCount);
+
+  const flush = () => {
+    const job = pending.current;
+    pending.current = null;
+    if (!job) return;
+    if (job.kind === 'panel') {
+      panels.current[stepRef.current]?.focus({ preventScroll: job.preventScroll });
+      return;
+    }
+    // Ein verstecktes oder deaktiviertes Ziel bekommt keinen Fokus.
+    const button = selectionButtonRef.current;
+    if (button && !button.disabled && button.getClientRects().length > 0) button.focus();
+  };
+  const go = (next: number, job: FocusJob) => {
+    pending.current = job;
+    if (next === stepRef.current) flush();
+    else setStep(next);
+  };
+  // Nach dem Umschalten ist das neue Panel sichtbar; erst dann lässt sich der Fokus setzen. Layout-Effekt, weil ein
+  // späterer Fokuswechsel einem gerade angeklickten Feld im neuen Panel Fokus und Eingabe wegnehmen könnte.
+  useLayoutEffect(flush);
+
+  // Schritt 1 → 2, sobald die Auswahl verwendbar wird (auch bei Dateien der Startseite). Nie von anderen Schritten aus.
+  useEffect(() => {
+    if (!prevReady.current && ready && stepRef.current === 0) {
+      const active = document.activeElement;
+      const own = panels.current[0];
+      // Fokus nur nachziehen, wenn er im ausgeblendeten Panel lag oder nirgends war.
+      const follow = !active || active === document.body || Boolean(own?.contains(active));
+      go(1, follow ? { kind: 'panel', preventScroll: true } : null);
+    }
+    prevReady.current = ready;
+  }, [ready]);
+
+  // Leere Liste: zurück zu Schritt 1 mit dem Fokus auf dem Auswahl-Button (dessen Panel war evtl. versteckt).
+  useEffect(() => {
+    if (prevCount.current > 0 && fileCount === 0) go(0, { kind: 'picker' });
+    prevCount.current = fileCount;
+  }, [fileCount]);
+
+  const titles = [`1. ${selectionTitle}`, '2. Einstellungen', `3. ${actionTitle}`];
+  const bodies = [selection, settings, action];
+  const next = (from: number) => (
+    <div className="step-footer">
+      <button type="button" className="btn btn-primary" onClick={() => go(from + 1, { kind: 'panel', preventScroll: false })}>
+        Weiter
+      </button>
+    </div>
+  );
+
   return (
-    <div className="grid min-w-0 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr]">
-      <section aria-labelledby={`${id}-selection`} className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">
-        <h2 id={`${id}-selection`} className="section-title step-title">1. {selectionTitle}</h2>
-        {selection}
-      </section>
+    <div className="flex min-w-0 flex-col gap-4">
+      <div className="step-card">
+        <nav aria-label="Arbeitsschritte" className="step-nav">
+          <ol>
+            {titles.map((title, index) => (
+              <li key={title}>
+                <button
+                  type="button"
+                  className="step-tab"
+                  id={`${id}-tab-${index}`}
+                  aria-current={step === index ? 'step' : undefined}
+                  aria-controls={`${id}-panel-${index}`}
+                  onClick={() => setStep(index)}
+                >
+                  <span className="step-num">{index + 1}.</span>{' '}
+                  <span className="step-label">{title.slice(3)}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        {titles.map((title, index) => (
+          <section
+            key={title}
+            id={`${id}-panel-${index}`}
+            ref={(element) => { panels.current[index] = element; }}
+            aria-labelledby={`${id}-heading-${index}`}
+            tabIndex={-1}
+            hidden={step !== index}
+            className="step-panel"
+          >
+            <h2 id={`${id}-heading-${index}`} className="sr-only">{title}</h2>
+            {index === 1 ? <div className="settings-grid">{bodies[index]}</div> : bodies[index]}
+            {index === 0 ? (fileCount > 0 && next(0)) : index === 1 ? next(1) : null}
+          </section>
+        ))}
+      </div>
 
-      <aside aria-label="Einstellungen und Verarbeitung" className="flex min-w-0 flex-col gap-8 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-        <section aria-labelledby={`${id}-settings`} className="card-muted flex min-w-0 flex-col gap-5">
-          <h2 id={`${id}-settings`} className="section-title step-title">2. Einstellungen</h2>
-          {settings}
-        </section>
-        <section aria-labelledby={`${id}-action`} className="flex min-w-0 flex-col gap-4">
-          <h2 id={`${id}-action`} className="section-title step-title">3. {actionTitle}</h2>
-          {action}
-        </section>
-      </aside>
-
-      <section aria-labelledby={resultsHeadingId} className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-2">
-        <h2 id={resultsHeadingId} className="section-title step-title">4. Dateien und Ergebnisse</h2>
+      <section aria-labelledby={resultsHeadingId} className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2 id={resultsHeadingId} className="section-title step-title">Dateien und Ergebnisse</h2>
+          {resultsActions}
+        </div>
         {resultNotice}
-        {resultsHint && <p className="hint">{resultsHint}</p>}
+        {resultsHint && fileCount === 0 && <p className="hint">{resultsHint}</p>}
         {results}
       </section>
     </div>

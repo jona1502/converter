@@ -71,18 +71,21 @@ export default function PdfCompressor({initialFiles}: ToolProps) {
   );
   return <ToolWorkspace
     selectionTitle="PDF auswählen"
+    fileCount={file?1:0}
+    ready={ready&&!!file}
+    selectionButtonRef={choose}
+    resultsActions={(file||busy)?<div className="flex flex-wrap items-center gap-2">
+      {busy&&job&&<button type="button" className="btn btn-secondary btn-sm" onClick={()=>void cancelJob(job.id).catch(error=>setError(apiMessage(error)))}>Abbrechen</button>}
+      {file&&<button type="button" className="btn btn-ghost btn-sm" onClick={reset}>Zurücksetzen</button>}
+    </div>:null}
+    resultNotice={<div role="status" aria-live="polite" className="flex flex-col gap-2 live-empty">{notice&&<p className="notice notice-info">{notice}</p>}{error&&<p className="notice notice-error">{error}</p>}{statusText&&<p>{statusText}</p>}</div>}
     selection={<>
-      <div className="drop-zone" onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();if(ready)select(event.dataTransfer.files);}}>
-        <p className="text-lg font-semibold">Eine PDF hier ablegen oder auswählen.</p>
-        <p className="hint">{ready?`Maximal ${formatBytes(limit)}.`:'Die Dateigrenze wird vom Server geladen.'} Die Auswahl startet keinen Upload.</p>
+      <div className="drop-zone drop-zone-compact" onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();if(ready)select(event.dataTransfer.files);}}>
+        <div className="drop-zone-head"><p className="text-lg font-semibold">Eine PDF hier ablegen oder auswählen.</p></div>
         <input ref={input} className="sr-only" tabIndex={-1} type="file" accept=".pdf,application/pdf" aria-label="PDF-Datei" onChange={event=>{if(event.target.files)select(event.target.files);event.target.value='';}}/>
-        <button ref={choose} className="btn btn-secondary" disabled={!ready} onClick={()=>input.current?.click()}>PDF auswählen</button>
+        <button ref={choose} type="button" className="btn btn-secondary drop-zone-action" disabled={!ready} onClick={()=>input.current?.click()}>PDF auswählen</button>
+        <p className="hint drop-zone-hint">{ready?`Maximal ${formatBytes(limit)}.`:'Die Dateigrenze wird vom Server geladen.'} Die Auswahl startet keinen Upload.</p>
       </div>
-      {file&&<div className="card flex min-w-0 flex-col gap-2">
-        <p className="hint">Ausgewählte PDF</p>
-        <p className="break-all font-semibold">{file.name}</p>
-        <p className="tabular-nums">Originalgröße: {formatBytes(file.size)}</p>
-      </div>}
     </>}
     settings={<>
       <p>Alle drei Varianten werden mit einem Start berechnet.</p>
@@ -96,20 +99,22 @@ export default function PdfCompressor({initialFiles}: ToolProps) {
     actionTitle="PDF komprimieren"
     action={<>
       <p className="hint">Erst mit „Komprimieren“ wird Ihre PDF auf den Server hochgeladen. Datei und Ergebnisse werden temporär gespeichert. Downloads sind befristet verfügbar; Zurücksetzen fordert die frühere Löschung an. <a href="/lokale-verarbeitung" className="link">Mehr zur Dateiverarbeitung</a></p>
-      <button className="btn btn-primary w-full" disabled={!ready||!file||busy} aria-describedby="pdf-start-hint" onClick={()=>void start()}>Komprimieren</button>
-      <p id="pdf-start-hint" className="hint">{!ready?'Der Server wird vorbereitet.':busy?'Die Verarbeitung läuft. Sie können abbrechen oder zurücksetzen.':!file?'Wählen Sie zuerst eine PDF aus.':'Bereit: Analyse und drei Varianten starten.'}</p>
-      {(file||busy)&&<div className="flex flex-wrap gap-3">
-        {busy&&job&&<button className="btn btn-secondary" onClick={()=>void cancelJob(job.id).catch(error=>setError(apiMessage(error)))}>Abbrechen</button>}
-        {file&&<button className="btn btn-ghost" onClick={reset}>Zurücksetzen</button>}
-      </div>}
-      <div role="status" aria-live="polite" className="space-y-3">{notice&&<p className="notice notice-info">{notice}</p>}{error&&<p className="notice notice-error">{error}</p>}{statusText&&<p>{statusText}</p>}</div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <button className="btn btn-primary whitespace-nowrap sm:min-w-56" disabled={!ready||!file||busy} aria-describedby="pdf-start-hint" onClick={()=>void start()}>Komprimieren</button>
+        <p id="pdf-start-hint" className="hint min-w-0 flex-1">{!ready?'Der Server wird vorbereitet.':busy?'Die Verarbeitung läuft. Sie können abbrechen oder zurücksetzen.':!file?'Wählen Sie zuerst eine PDF aus.':'Bereit: Analyse und drei Varianten starten.'}</p>
+      </div>
     </>}
     resultsHeadingId="pdf-results"
     results={<>
+      {file&&<div className="file-result gap-y-0">
+        <p className="hint">Ausgewählte PDF</p>
+        <p className="break-all font-semibold">{file.name}</p>
+        <p className="tabular-nums">Originalgröße: {formatBytes(file.size)}</p>
+      </div>}
       {!job&&<div className="card-muted"><p className="hint">{busy?'Die Analyse und Varianten erscheinen nach der Serverantwort.':'Nach dem Start sehen Sie hier die Analyse und die drei berechneten Varianten.'}</p></div>}
-      {job?.analysis&&<section className="card-muted space-y-4" aria-labelledby="pdf-analysis">
+      {job?.analysis&&<section className="card-muted space-y-3 !p-4" aria-labelledby="pdf-analysis">
         <h3 className="card-title" id="pdf-analysis">Analyse</h3>
-        <dl className="meta-list">
+        <dl className="meta-list meta-list-inline">
           <div><dt>Originalgröße</dt><dd>{formatBytes(job.input.size)}</dd></div>
           {typeof job.analysis.pdfVersion==='string'&&<div><dt>PDF-Version</dt><dd>{job.analysis.pdfVersion}</dd></div>}
           {typeof job.analysis.pageCount==='number'&&<div><dt>Seiten</dt><dd>{job.analysis.pageCount}</dd></div>}
@@ -123,7 +128,7 @@ export default function PdfCompressor({initialFiles}: ToolProps) {
       {job&&<>
         <p className={job.state==='expired'?'notice notice-warn':'hint'}>{job.state==='expired'?'Auftrag abgelaufen. Erneut komprimieren, um neue Ergebnisse zu erzeugen.':`Verfügbar bis ${new Date(job.expiresAt).toLocaleString('de-DE')}.`}</p>
         {job.state==='partially_succeeded'&&<p className="notice notice-warn">Verarbeitung mit Teilfehlern abgeschlossen. Erfolgreiche Varianten können Sie herunterladen.</p>}
-        <div className="grid min-w-0 gap-4 2xl:grid-cols-3">{levels.map(level=>{
+        <div className="grid min-w-0 gap-4 lg:grid-cols-3">{levels.map(level=>{
           const result=job.results.find(result=>result.level===level);
           const change=result?.size!=null?formatSizeChange(job.input.size,result.size):null;
           const status=job.state==='expired'?'Abgelaufen':result?.state==='succeeded'?'Fertig':result?.state==='failed'?'Variante fehlgeschlagen':result?.state==='cancelled'||job.state==='cancelled'?'Abgebrochen':result?.state==='running'?'Wird verarbeitet …':job.state==='failed'?'Nicht berechnet':'Wartet auf Berechnung';

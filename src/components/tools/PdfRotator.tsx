@@ -10,13 +10,16 @@ import {
   type PdfRotateScope,
   type PdfRotateSettings,
 } from '../../lib/pdf-rotate';
-import { ActionBar } from './ActionBar';
+import { ActionBar, ResultsActions } from './ActionBar';
 import { DropZone } from './DropZone';
 import { EntryList, MetadataGroup } from './FileList';
 import { BrowserSupportNotice } from './notices';
 import { ToolWorkspace } from './ToolWorkspace';
 import { useInitialFiles, type ToolProps } from './useInitialFiles';
 import { usePdfRotateBatch, type PdfRotateEntry } from './usePdfRotateBatch';
+
+/** Grund für den gesperrten Start, wenn der Server das Werkzeug nicht anbietet. */
+const UNAVAILABLE = 'PDF drehen ist derzeit nicht verfügbar.';
 
 const SCOPES: ReadonlyArray<{ value: PdfRotateScope; label: string }> = [
   { value: 'all', label: 'Alle Seiten' },
@@ -65,7 +68,7 @@ export default function PdfRotator({ initialFiles }: ToolProps) {
   const pagesError = pages && !pages.ok && settings.pages.trim() !== '' ? pages.message : null;
   let disabledReason: string | null = null;
   if (!hydrated || support.status === 'checking') disabledReason = 'Die Verfügbarkeit wird geprüft …';
-  else if (support.status === 'unsupported') disabledReason = 'PDF drehen ist derzeit nicht verfügbar.';
+  else if (support.status === 'unsupported') disabledReason = UNAVAILABLE;
   else if (isProcessing) disabledReason = 'Die PDF wird gedreht.';
   else if (counts.checking) disabledReason = 'Die Datei wird geprüft.';
   else if (!counts.processable) disabledReason = 'Wählen Sie zuerst eine verwendbare PDF aus.';
@@ -74,13 +77,15 @@ export default function PdfRotator({ initialFiles }: ToolProps) {
     setAnnouncement('Drehen gestartet.');
     void batch.process(settings).then(() => setAnnouncement('Verarbeitung beendet. Ergebnis oder Fehler steht in der Dateiliste.'));
   };
-  return <div className="flex flex-col gap-8">
-    <BrowserSupportNotice support={support} />
-    <ToolWorkspace selectionTitle="PDF auswählen" selection={<>
+  return <div className="flex flex-col gap-4">
+    <BrowserSupportNotice support={support} unavailable={UNAVAILABLE} />
+    <ToolWorkspace selectionTitle="PDF auswählen" fileCount={counts.total} ready={counts.checking === 0 && counts.processable > 0} selectionButtonRef={button}
+      resultsActions={<ResultsActions onReset={reset} total={counts.total} />}
+      resultNotice={message && <p className="notice notice-error" role="alert">{message}</p>}
+      selection={<>
       <DropZone accept={PDF_ROTATE_ACCEPT} multiple={false} disabled={!hydrated || support.status !== 'ready'} onFiles={handleFiles} buttonRef={button} title="PDF hierher ziehen">
         <p>Eine PDF-Datei, höchstens {formatBytes(limits.maxFileBytes)}. Verschlüsselte PDFs werden nicht unterstützt.</p>
       </DropZone>
-      {message && <p className="notice notice-error" role="alert">{message}</p>}
     </>} settings={<>
       <fieldset className="fieldset">
         <legend className="legend">Drehung (im Uhrzeigersinn)</legend>
@@ -111,13 +116,13 @@ export default function PdfRotator({ initialFiles }: ToolProps) {
         </div>}
       </fieldset>
       <p className="hint">Die Seiten erhalten nur einen Drehwinkel, Inhalt und Qualität bleiben unverändert. Eine bereits gedrehte Seite wird zusätzlich gedreht. Ergebnis höchstens {formatBytes(limits.maxOutputBytes)}.</p>
-    </>} actionTitle="PDF drehen" action={<ActionBar processLabel="PDF drehen" onProcess={start} onReset={reset} counts={counts} isProcessing={isProcessing} progress={batch.progress} disabledReason={disabledReason} />}
+    </>} actionTitle="PDF drehen" action={<ActionBar processLabel="PDF drehen" onProcess={start} counts={counts} isProcessing={isProcessing} progress={batch.progress} disabledReason={disabledReason} />}
       resultsHeadingId={heading} resultsHint="Nach dem ausdrücklichen Start erscheint hier Ihre gedrehte PDF zum Herunterladen."
       results={<EntryList entries={batch.entries} onRemove={() => { batch.remove(); setMessage(null); setAnnouncement('Datei entfernt.'); }} onEmptied={focus} labelledBy={heading} originalPrefix={() => 'PDF · '} renderResult={renderResult} />} />
-    <div className="notice notice-info text-sm">
-      <p className="notice-title">Was passiert mit der PDF?</p>
-      <p className="mt-1">Der Server setzt für die gewählten Seiten den Drehwinkel und gibt die PDF mit unverändertem Inhalt zurück; es wird nichts neu gerendert oder neu komprimiert. Verschlüsselte oder beschädigte PDFs werden abgelehnt. Das Ergebnis heißt wie die Originaldatei mit dem Zusatz „-gedreht“.</p>
-    </div>
+    <details className="info-details">
+      <summary>Was passiert mit der PDF?</summary>
+      <p>Der Server setzt für die gewählten Seiten den Drehwinkel und gibt die PDF mit unverändertem Inhalt zurück; es wird nichts neu gerendert oder neu komprimiert. Verschlüsselte oder beschädigte PDFs werden abgelehnt. Das Ergebnis heißt wie die Originaldatei mit dem Zusatz „-gedreht“.</p>
+    </details>
     <div aria-live="polite" className="sr-only" data-testid="live-region">{announcement}</div>
   </div>;
 }

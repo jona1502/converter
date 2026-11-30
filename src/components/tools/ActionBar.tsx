@@ -28,32 +28,27 @@ export interface ActionBarProps {
   /** Beschriftung der Hauptaktion, z. B. „Konvertieren“. */
   readonly processLabel: string;
   readonly onProcess: () => void;
-  readonly onReset: () => void;
   readonly counts: BatchCounts;
   readonly isProcessing: boolean;
   readonly progress: RunProgress | null;
   /** Grund, warum die Hauptaktion nicht möglich ist; null = möglich. */
   readonly disabledReason: string | null;
   readonly processButtonRef?: Ref<HTMLButtonElement>;
-  /** ZIP-Download aller fertigen Ergebnisse; null = nicht verfügbar. */
-  readonly zipHref?: string | null;
 }
 
 export function ActionBar({
   processLabel,
   onProcess,
-  onReset,
   counts,
   isProcessing,
   progress,
   disabledReason,
   processButtonRef,
-  zipHref,
 }: ActionBarProps) {
   const reasonId = useId();
   const disabled = disabledReason !== null;
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-3">
       <p className="hint tabular-nums">
         {counts.total === 0
           ? 'Keine Dateien in der Liste.'
@@ -61,29 +56,45 @@ export function ActionBar({
               counts.invalid > 0 ? `, ${counts.invalid} nicht verwendbar` : ''
             }${counts.checking > 0 ? `, ${counts.checking} in Prüfung` : ''}.`}
       </p>
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <button
           ref={processButtonRef}
           type="button"
-          className="btn btn-primary sm:flex-1"
+          className="btn btn-primary whitespace-nowrap sm:min-w-56"
           disabled={disabled}
           aria-describedby={disabled ? reasonId : undefined}
           onClick={onProcess}
         >
           {processLabel}
         </button>
-        <button type="button" className="btn btn-secondary" disabled={counts.total === 0} onClick={onReset}>
-          Alle entfernen
-        </button>
+        {disabled && (
+          <p id={reasonId} className="hint min-w-0 flex-1">
+            {disabledReason}
+          </p>
+        )}
       </div>
-      {disabled && (
-        <p id={reasonId} className="hint">
-          {disabledReason}
-        </p>
-      )}
       <BatchSummary progress={progress} isProcessing={isProcessing} />
+    </div>
+  );
+}
+
+export interface ResultsActionsProps {
+  readonly onReset: () => void;
+  /** Anzahl der gelisteten Dateien; bei 0 ist „Alle entfernen“ deaktiviert. */
+  readonly total: number;
+  /** ZIP-Download aller fertigen Ergebnisse; null = nicht verfügbar. */
+  readonly zipHref?: string | null;
+}
+
+/** Aktionen in der Kopfzeile von „Dateien und Ergebnisse“: alle entfernen, alle als ZIP speichern. */
+export function ResultsActions({ onReset, total, zipHref }: ResultsActionsProps) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" className="btn btn-secondary btn-sm" disabled={total === 0} onClick={onReset}>
+        Alle entfernen
+      </button>
       {zipHref && (
-        <a className="btn btn-secondary" href={zipHref} download="ergebnisse.zip">
+        <a className="btn btn-secondary btn-sm" href={zipHref} download="ergebnisse.zip">
           Alle als ZIP speichern
         </a>
       )}

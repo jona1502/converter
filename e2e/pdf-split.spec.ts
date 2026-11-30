@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { PDFDocument } from '@cantoo/pdf-lib';
+import { toAction, toSettings } from './helpers/steps';
 import { expect, test, type Page } from '@playwright/test';
 import type { Job, JobResult } from '../src/lib/api/client';
 
@@ -55,6 +56,7 @@ test('Auswahl bleibt lokal; ausdrücklicher Start sendet genau die Optionen; Erg
   await page.route('**/api/v1/jobs/split/results/r1', route => route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.7\n' }));
   await select(page);
   await ranges(page).fill('2-3');
+  await toAction(page);
   await expect(start(page)).toBeEnabled();
   expect(posts).toHaveLength(0);
   await start(page).click();
@@ -78,6 +80,7 @@ test('Mehrere Bereiche ergeben ein ZIP, jede Seite einzeln ebenfalls', async ({ 
   });
   await select(page);
   await ranges(page).fill('1-2,4');
+  await toAction(page);
   await expect(page.getByText('Bereit: Ergebnis ist ZIP mit 2 PDF-Dateien.')).toBeVisible();
   await start(page).click();
   await expect(page.getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'bericht-geteilt.zip');
@@ -87,6 +90,7 @@ test('Mehrere Bereiche ergeben ein ZIP, jede Seite einzeln ebenfalls', async ({ 
   await select(page);
   await page.getByLabel('Jede Seite einzeln').check();
   await expect(ranges(page)).toHaveCount(0);
+  await toAction(page);
   await start(page).click();
   await expect(page.getByRole('link', { name: /Herunterladen/ })).toBeVisible();
   expect(bodies[1]).toContain('{"tool":"pdf-split","mode":"each"}');
@@ -105,10 +109,13 @@ test('Ungültige Bereiche werden sofort erklärt und verhindern den Start', asyn
     await ranges(page).fill(value);
     await expect(page.locator('.field-error')).toContainText(message);
     await expect(ranges(page)).toHaveAttribute('aria-invalid', 'true');
+    await toAction(page);
     await expect(start(page)).toBeDisabled();
+    await toSettings(page);
   }
   await ranges(page).fill(' 1-2 ');
   await expect(page.locator('.field-error')).toHaveCount(0);
+  await toAction(page);
   await expect(start(page)).toBeEnabled();
   expect(posts).toBe(0);
 });
@@ -121,6 +128,7 @@ test('Verschlüsselte oder keine PDF wird lokal abgelehnt, ohne Upload', async (
   await expect(page.getByRole('alert')).toContainText('Verschlüsselte PDFs werden nicht unterstützt');
   await page.getByLabel('PDF-Datei', { exact: true }).setInputFiles({ name: 'text.pdf', mimeType: 'application/pdf', buffer: Buffer.from('kein pdf') });
   await expect(page.getByRole('alert')).toContainText('keine erkennbare PDF');
+  await toAction(page);
   await expect(start(page)).toBeDisabled();
   expect(posts).toBe(0);
 });
@@ -130,6 +138,7 @@ test('Serverfehler werden auf Deutsch gemeldet', async ({ page }) => {
   await page.route('**/api/v1/jobs', route => route.fulfill({ status: 202, json: job({ state: 'failed', error: { code: 'page-range-invalid' } }, [result({ state: 'failed', downloadUrl: null, size: null })]) }));
   await select(page);
   await ranges(page).fill('1-2');
+  await toAction(page);
   await start(page).click();
   await expect(page.getByRole('alert')).toContainText('Seitenbereiche passen nicht zu dieser PDF');
   await expect(page.getByRole('link', { name: /Herunterladen/ })).toHaveCount(0);
@@ -140,6 +149,7 @@ test('Zurücksetzen löscht den Auftrag auf dem Server', async ({ page }) => {
   await page.route('**/api/v1/jobs', route => route.fulfill({ status: 202, json: job() }));
   await select(page);
   await ranges(page).fill('2-3');
+  await toAction(page);
   await start(page).click();
   await expect(page.getByRole('link', { name: /Herunterladen/ })).toBeVisible();
   const deletion = page.waitForRequest(request => request.method() === 'DELETE' && /\/api\/v1\/jobs\/split$/.test(request.url()));
