@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { expect, test, type Page } from '@playwright/test';
+import { toAction } from './helpers/steps';
 
 // API-Doubles: belegen, wann „Alle als ZIP speichern“ erscheint und worauf es verweist.
 
@@ -55,12 +56,14 @@ test('ZIP-Link erscheint erst ab zwei fertigen Dateien und nennt alle Aufträge'
   await prepare(page);
   const zip = page.getByRole('link', { name: 'Alle als ZIP speichern' });
   await page.locator('input[type=file]').setInputFiles(wav('ton1.wav'));
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   await expect(page.locator('.file-row').getByRole('link', { name: /Herunterladen/ })).toBeVisible();
   await expect(zip).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Alle entfernen', exact: true }).click();
   await page.locator('input[type=file]').setInputFiles([wav('ton2.wav'), wav('ton3.wav')]);
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   await expect(zip).toBeVisible();
   const href = await zip.getAttribute('href');

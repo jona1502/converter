@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { PDFDocument } from '@cantoo/pdf-lib';
 import { Buffer } from 'node:buffer';
+import { toAction, toSettings } from './helpers/steps';
 
 for (const tool of [
   { path: '/bilder/konvertieren', action: 'Konvertieren', pdf: false },
@@ -30,6 +31,7 @@ for (const tool of [
       name: tool.pdf ? 'zugang.pdf' : 'zugang.png',
       mimeType: tool.pdf ? 'application/pdf' : 'image/png', buffer: bytes,
     });
+    await toAction(page);
     await page.getByRole('button', { name: tool.action, exact: true }).click();
     await expect(page.locator('a[download]')).toHaveCount(tool.pdf ? 3 : 1, {timeout: 60_000});
     // One useful populated state per tool; keyboard and responsive behaviour are
@@ -47,6 +49,7 @@ for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       if (path === '/audio/konvertieren') {
+        await toSettings(page);
         const original = page.getByRole('radio', { name: 'Wie im Original', exact: true });
         await expect(original).toBeEnabled();
         // Hydrierung aktiviert die Auswahl und startet deren Farbwechsel. Den fertigen Zustand
@@ -61,7 +64,7 @@ for (const width of [390, 1440]) {
         expect(result.violations).toEqual([]);
       };
       await scan();
-      if (width < 768) await page.getByRole('button', { name: 'Menü', exact: true }).click();
+      if (width < 1024) await page.getByRole('button', { name: 'Menü', exact: true }).click();
       else await nav.getByRole('button', { name: 'Konvertieren-Menü', exact: true }).click();
       await expect(nav.getByRole('link', { name: 'Bilder konvertieren' })).toBeVisible();
         await scan();

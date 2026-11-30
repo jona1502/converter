@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import { PDFDocument } from '@cantoo/pdf-lib';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { toAction, toSettings } from './helpers/steps';
 
 // Die Server-API wird nachgestellt: Geprüft werden Bedienung, Optionen, Fehler und Löschung der Seite.
 const capabilities = {
@@ -49,14 +50,19 @@ test('Auswahl bleibt lokal; Start sendet Optionen vor der Datei; Entfernen lösc
   const row = page.locator('.file-row');
   await expect(row).toContainText('3 Seiten');
   const action = page.getByRole('button', { name: 'Bilder erstellen', exact: true });
+  await toAction(page);
   await expect(action).toBeEnabled();
   expect(bodies).toHaveLength(0);
+  await toSettings(page);
   await page.getByRole('radio', { name: 'JPEG' }).check();
   await page.getByRole('radio', { name: /300 dpi/ }).check();
   await page.getByRole('radio', { name: 'Bestimmte Seiten' }).check();
+  await toAction(page);
   await expect(action).toBeDisabled();
+  await toSettings(page);
   await page.getByLabel('Seitenzahlen und Bereiche').fill('2');
   await expect(page.getByText('Ergebnis: ein Bild.')).toBeVisible();
+  await toAction(page);
   await expect(action).toBeEnabled();
   expect(bodies).toHaveLength(0);
   await action.click();
@@ -85,6 +91,7 @@ test('Alle Seiten ergeben ein ZIP; ein einseitiges PDF fordert ausdrücklich Sei
   });
   await page.locator('input[type=file]').setInputFiles({ name: 'Bericht.pdf', mimeType: 'application/pdf', buffer: await pdf(3) });
   await expect(page.getByText('Ergebnis: ein ZIP-Archiv mit einem Bild je Seite.')).toBeVisible();
+  await toAction(page);
   await page.getByRole('button', { name: 'Bilder erstellen', exact: true }).click();
   const row = page.locator('.file-row');
   await expect(row.getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'Bericht-bilder.zip');
@@ -94,6 +101,7 @@ test('Alle Seiten ergeben ein ZIP; ein einseitiges PDF fordert ausdrücklich Sei
   await page.getByRole('button', { name: 'Alle entfernen', exact: true }).click();
   await page.locator('input[type=file]').setInputFiles({ name: 'Einseitig.pdf', mimeType: 'application/pdf', buffer: await pdf(1) });
   await expect(page.getByText('Ergebnis: ein Bild.')).toBeVisible();
+  await toAction(page);
   await page.getByRole('button', { name: 'Bilder erstellen', exact: true }).click();
   await expect(page.locator('.file-row').getByRole('link', { name: /Herunterladen/ })).toBeVisible();
   expect(options[1]).toBe('{"tool":"pdf-to-image","format":"png","dpi":150,"pages":"1"}');
@@ -105,6 +113,7 @@ test('Ungültige Seitenauswahl, verschlüsselte und fremde Dateien verhindern je
   page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/api/v1/jobs')) creates.push(request.url()); });
   await page.locator('input[type=file]').setInputFiles({ name: 'geheim.pdf', mimeType: 'application/pdf', buffer: await pdf(2, true) });
   await expect(page.locator('.field-error')).toContainText('Verschlüsselte PDFs');
+  await toAction(page);
   await expect(page.getByRole('button', { name: 'Bilder erstellen', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Alle entfernen', exact: true }).click();
   await page.locator('input[type=file]').setInputFiles({ name: 'text.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Hallo Welt') });
@@ -115,10 +124,13 @@ test('Ungültige Seitenauswahl, verschlüsselte und fremde Dateien verhindern je
   const input = page.getByLabel('Seitenzahlen und Bereiche');
   await input.fill('3');
   await expect(page.getByRole('alert').filter({ hasText: 'nur 2 Seiten' })).toBeVisible();
+  await toAction(page);
   await expect(page.getByRole('button', { name: 'Bilder erstellen', exact: true })).toBeDisabled();
+  await toSettings(page);
   await input.fill('2-1');
   await expect(page.getByRole('alert').filter({ hasText: 'Seitennummern beginnen bei 1' })).toBeVisible();
   await input.fill('1-2');
+  await toAction(page);
   await expect(page.getByRole('button', { name: 'Bilder erstellen', exact: true })).toBeEnabled();
   expect(creates).toHaveLength(0);
 });
@@ -127,6 +139,7 @@ test('Serverfehler erscheinen deutsch und ohne Download', async ({ page }) => {
   await open(page);
   await page.route('**/api/v1/jobs', route => route.fulfill({ status: 202, json: job({ state: 'failed', size: null, mime: 'application/zip', downloadName: 'x.zip', downloadUrl: null, details: null, error: { code: 'dimensions-too-large' } }, { state: 'failed', error: { code: 'dimensions-too-large' } }) }));
   await page.locator('input[type=file]').setInputFiles({ name: 'Plan.pdf', mimeType: 'application/pdf', buffer: await pdf(1) });
+  await toAction(page);
   await page.getByRole('button', { name: 'Bilder erstellen', exact: true }).click();
   await expect(page.locator('.file-row[data-status="error"] .field-error')).toContainText('Megapixel');
   await expect(page.locator('a[download]')).toHaveCount(0);
@@ -135,5 +148,6 @@ test('Serverfehler erscheinen deutsch und ohne Download', async ({ page }) => {
 test('Ohne verfügbaren Renderer bleibt das Werkzeug gesperrt', async ({ page }) => {
   await open(page, { ...capabilities, tools: [], pdfImage: { ...capabilities.pdfImage, available: false } }, false);
   await expect(page.getByRole('button', { name: 'Dateien auswählen', exact: true })).toBeDisabled();
+  await toAction(page);
   await expect(page.getByRole('button', { name: 'Bilder erstellen', exact: true })).toBeDisabled();
 });

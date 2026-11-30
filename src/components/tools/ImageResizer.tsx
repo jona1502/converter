@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { type ImageFormat, type ProcessOptions, type ResizeOptions } from '../../lib/image';
 import { formatBytes } from '../../lib/format';
-import { ActionBar } from './ActionBar';
+import { ActionBar, ResultsActions } from './ActionBar';
 import { DropZone } from './DropZone';
 import { FileList } from './FileList';
 import { acceptAttribute, INPUT_FORMATS, formatLabel } from './formats';
@@ -43,13 +43,18 @@ export default function ImageResizer({ initialFiles }: ToolProps) {
   };
   useInitialFiles(batch.support.status === 'ready', initialFiles, handleFiles);
   const displayFormat = format === 'original' ? null : format;
-  return <div className="flex flex-col gap-8">
+  const resetAll = () => { batch.reset(); setProcessedKey(null); setLimitMessage(''); buttonRef.current?.focus(); };
+  return <div className="flex flex-col gap-4">
     <BrowserSupportNotice support={batch.support} />
     <ToolWorkspace
+      fileCount={batch.counts.total}
+      ready={batch.counts.checking === 0 && batch.counts.processable > 0}
+      selectionButtonRef={buttonRef}
+      resultsActions={<ResultsActions onReset={resetAll} total={batch.counts.total} zipHref={batch.zipUrl} />}
       selection={<>
         <DropZone accept={acceptAttribute(INPUT_FORMATS)} disabled={!encode} buttonRef={buttonRef} onFiles={handleFiles}>
           <p>Unbewegte Bilder, höchstens {batch.limits.maxFiles} Dateien, je {formatBytes(batch.limits.maxFileBytes)}, {(batch.limits.maxPixels / 1_000_000).toLocaleString('de-DE')} Megapixel und {batch.limits.maxEdge.toLocaleString('de-DE')} Pixel Kantenlänge.</p>
-        </DropZone>{limitMessage && <p role="alert" className="notice notice-error">{limitMessage}</p>}
+        </DropZone>
       </>}
       settings={<>
         <div className="field"><label htmlFor={`${id}-mode`} className="label">Größenangabe</label><select id={`${id}-mode`} className="select" value={mode} onChange={event => setMode(event.currentTarget.value as typeof mode)}><option value="percent">Prozent</option><option value="dimensions">Breite und Höhe</option></select></div>
@@ -66,13 +71,15 @@ export default function ImageResizer({ initialFiles }: ToolProps) {
         {format === 'original' ? <p className="hint">Originalformat wird beibehalten; JPEG und WebP verwenden 85 % Qualität. Transparenz wird bei JPEG/BMP mit Weiß gefüllt.</p> : <><QualitySlider format={displayFormat} value={quality} onChange={setQuality} /><BackgroundColor format={displayFormat} value={background} onChange={setBackground} /></>}
       </>}
       actionTitle="Skalieren"
-      action={<ActionBar processLabel="Skalieren" counts={batch.counts} progress={batch.progress} isProcessing={batch.isProcessing} disabledReason={reason} zipHref={batch.zipUrl}
-        onReset={() => { batch.reset(); setProcessedKey(null); setLimitMessage(''); buttonRef.current?.focus(); }}
+      action={<ActionBar processLabel="Skalieren" counts={batch.counts} progress={batch.progress} isProcessing={batch.isProcessing} disabledReason={reason}
         onProcess={() => { setProcessedKey(key); void batch.processAll(optionsFor, 'skaliert'); }} />}
       resultsHeadingId={`${id}-results`}
-      resultNotice={processedKey !== null && processedKey !== key && batch.counts.done > 0 && (
-        <p className="notice notice-warn">Einstellungen geändert. Diese Ergebnisse stammen aus den vorherigen Einstellungen. Erneut skalieren, um die Ergebnisse zu aktualisieren.</p>
-      )}
+      resultNotice={<>
+        {limitMessage && <p role="alert" className="notice notice-error">{limitMessage}</p>}
+        {processedKey !== null && processedKey !== key && batch.counts.done > 0 && (
+          <p className="notice notice-warn">Einstellungen geändert. Diese Ergebnisse stammen aus den vorherigen Einstellungen. Erneut skalieren, um die Ergebnisse zu aktualisieren.</p>
+        )}
+      </>}
       results={<FileList entries={batch.entries} onRemove={batch.remove} onEmptied={() => buttonRef.current?.focus()} labelledBy={`${id}-results`} />}
     />
     <p aria-live="polite" className="sr-only">{batch.counts.total} Dateien, {batch.counts.checking} werden geprüft, {batch.counts.done} fertig, {batch.counts.failed + batch.counts.invalid} mit Fehler.</p><ImageProcessingNotice />

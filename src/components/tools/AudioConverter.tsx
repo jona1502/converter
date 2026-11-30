@@ -8,7 +8,7 @@ import { formatBytes } from '../../lib/format';
 import { audioAcceptAttribute, audioFormatLabel, AUDIO_FORMAT_INFO, AUDIO_FORMATS, type AudioFormat } from '../../lib/audio/formats';
 import { formatChannels, formatDuration, formatDurationLimit, formatSampleRate } from '../../lib/audio/display';
 import { buildAudioOptions, qualityApplies, type AudioChannels, type AudioSettings } from '../../lib/audio/options';
-import { ActionBar } from './ActionBar';
+import { ActionBar, ResultsActions } from './ActionBar';
 import { DropZone } from './DropZone';
 import { EntryList, MetadataGroup, ResultSummary } from './FileList';
 import { AudioProcessingNotice, BrowserSupportNotice } from './notices';
@@ -265,11 +265,15 @@ export default function AudioConverter({ initialFiles }: ToolProps) {
   const dropDisabled = !hydrated || support.status === 'unsupported';
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
       <BrowserSupportNotice support={support} />
 
       <ToolWorkspace
         selectionTitle="Audiodateien auswählen"
+        fileCount={counts.total}
+        ready={counts.checking === 0 && counts.processable > 0}
+        selectionButtonRef={fileButtonRef}
+        resultsActions={<ResultsActions onReset={handleReset} total={counts.total} zipHref={batch.zipUrl} />}
         selection={<>
           <DropZone
             accept={audioAcceptAttribute()}
@@ -284,11 +288,6 @@ export default function AudioConverter({ initialFiles }: ToolProps) {
               {formatDurationLimit(limits.maxDurationSeconds)} Spieldauer.
             </p>
           </DropZone>
-          {limitMessage && (
-            <p className="notice notice-error" role="alert">
-              {limitMessage}
-            </p>
-          )}
         </>}
         settings={<>
           <AudioFormatSelect value={format} onChange={setFormat} available={ready ? limits.outputFormats : null} disabled={dropDisabled} />
@@ -299,20 +298,25 @@ export default function AudioConverter({ initialFiles }: ToolProps) {
         action={<ActionBar
           processLabel="Konvertieren"
           onProcess={() => void handleProcess()}
-          onReset={handleReset}
           counts={counts}
           isProcessing={isProcessing}
           progress={batch.progress}
           disabledReason={disabledReason}
-          zipHref={batch.zipUrl}
         />}
         resultsHeadingId={listHeadingId}
-        resultNotice={settingsChanged && (
-          <p className="notice notice-warn text-sm">
-            Die Einstellungen wurden geändert. Diese Ergebnisse stammen aus den vorherigen Einstellungen.
-            Konvertieren Sie erneut, damit die Ergebnisse sie übernehmen.
-          </p>
-        )}
+        resultNotice={<>
+          {limitMessage && (
+            <p className="notice notice-error" role="alert">
+              {limitMessage}
+            </p>
+          )}
+          {settingsChanged && (
+            <p className="notice notice-warn text-sm">
+              Die Einstellungen wurden geändert. Diese Ergebnisse stammen aus den vorherigen Einstellungen.
+              Konvertieren Sie erneut, damit die Ergebnisse sie übernehmen.
+            </p>
+          )}
+        </>}
         resultsHint="Nach dem Konvertieren erscheint bei jeder Datei ein Link zum Herunterladen."
         results={<EntryList
           entries={batch.entries}

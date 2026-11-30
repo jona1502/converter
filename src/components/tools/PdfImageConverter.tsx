@@ -10,13 +10,16 @@ import {
   selectionMessage,
   type PdfImageSettings,
 } from '../../lib/pdf-image';
-import { ActionBar } from './ActionBar';
+import { ActionBar, ResultsActions } from './ActionBar';
 import { DropZone } from './DropZone';
 import { EntryList, MetadataGroup } from './FileList';
 import { BrowserSupportNotice } from './notices';
 import { ToolWorkspace } from './ToolWorkspace';
 import { useInitialFiles, type ToolProps } from './useInitialFiles';
 import { usePdfImageBatch, type PdfImageEntry } from './usePdfImageBatch';
+
+/** Grund für den gesperrten Start, wenn der Server das Werkzeug nicht anbietet. */
+const UNAVAILABLE = 'PDF zu Bild ist derzeit nicht verfügbar.';
 
 function Choice<T extends string | number>({ legend, options, value, onChange, disabled }: {
   legend: string; options: ReadonlyArray<{ value: T; label: string }>; value: T; onChange: (value: T) => void; disabled: boolean;
@@ -85,20 +88,22 @@ export default function PdfImageConverter({ initialFiles }: ToolProps) {
   const kind = resultKind(settings, pageCount);
   let disabledReason: string | null = null;
   if (!hydrated || support.status === 'checking') disabledReason = 'Die Verfügbarkeit wird geprüft …';
-  else if (support.status === 'unsupported') disabledReason = 'PDF zu Bild ist derzeit nicht verfügbar.';
+  else if (support.status === 'unsupported') disabledReason = UNAVAILABLE;
   else if (isProcessing) disabledReason = 'Die Bilder werden erstellt.';
   else if (counts.checking) disabledReason = 'Die Datei wird geprüft.';
   else if (!counts.processable) disabledReason = 'Wählen Sie zuerst eine verwendbare PDF aus.';
   else if (settings.mode === 'selection' && !typed) disabledReason = 'Geben Sie die gewünschten Seiten ein oder wählen Sie „Alle Seiten“.';
   else if (!selection.ok) disabledReason = 'Bitte prüfen Sie die Seitenauswahl.';
   const change = (changes: Partial<PdfImageSettings>) => setSettings(current => ({ ...current, ...changes }));
-  return <div className="flex flex-col gap-8">
-    <BrowserSupportNotice support={support} />
-    <ToolWorkspace selectionTitle="PDF auswählen" selection={<>
+  return <div className="flex flex-col gap-4">
+    <BrowserSupportNotice support={support} unavailable={UNAVAILABLE} />
+    <ToolWorkspace selectionTitle="PDF auswählen" fileCount={counts.total} ready={counts.checking === 0 && counts.processable > 0} selectionButtonRef={button}
+      resultsActions={<ResultsActions onReset={reset} total={counts.total} />}
+      resultNotice={message && <p className="notice notice-error" role="alert">{message}</p>}
+      selection={<>
       <DropZone accept={PDF_IMAGE_ACCEPT} multiple={false} disabled={!hydrated || support.status !== 'ready'} onFiles={handleFiles} buttonRef={button} title="PDF hierher ziehen">
         <p>Eine PDF-Datei, höchstens {formatBytes(limits.maxFileBytes)}. Verschlüsselte PDFs werden nicht unterstützt. Die Datei wird erst nach Ihrem ausdrücklichen Start hochgeladen.</p>
       </DropZone>
-      {message && <p className="notice notice-error" role="alert">{message}</p>}
     </>} settings={<>
       <Choice legend="Bildformat" options={PDF_IMAGE_FORMATS} value={settings.format} disabled={isProcessing} onChange={format => change({ format })} />
       <Choice legend="Auflösung" options={PDF_IMAGE_DPI} value={settings.dpi} disabled={isProcessing} onChange={dpi => change({ dpi })} />
@@ -112,7 +117,7 @@ export default function PdfImageConverter({ initialFiles }: ToolProps) {
       {selectionError && <p className="field-error" role="alert">{selectionError}</p>}
       <p className="hint">{kind === 'image' ? 'Ergebnis: ein Bild.' : 'Ergebnis: ein ZIP-Archiv mit einem Bild je Seite.'} Höchstens {limits.maxPages} Seiten und {formatBytes(limits.maxOutputBytes)} je Auftrag; jede Seite höchstens {limits.maxPixels / 1_000_000} Megapixel. Höhere Auflösungen brauchen länger und ergeben größere Dateien.</p>
       <p className="hint">Die Seiten werden auf weißem Grund gerendert; Transparenz bleibt nicht erhalten. Formularfelder und Skripte in der PDF werden nicht ausgeführt.</p>
-    </>} actionTitle="Bilder erstellen" action={<ActionBar processLabel="Bilder erstellen" onProcess={() => { setAnnouncement('Bilderstellung gestartet.'); void batch.process(settings).then(() => setAnnouncement('Verarbeitung beendet. Ergebnis oder Fehler steht in der Dateiliste.')); }} onReset={reset} counts={counts} isProcessing={isProcessing} progress={batch.progress} disabledReason={disabledReason} />}
+    </>} actionTitle="Bilder erstellen" action={<ActionBar processLabel="Bilder erstellen" onProcess={() => { setAnnouncement('Bilderstellung gestartet.'); void batch.process(settings).then(() => setAnnouncement('Verarbeitung beendet. Ergebnis oder Fehler steht in der Dateiliste.')); }} counts={counts} isProcessing={isProcessing} progress={batch.progress} disabledReason={disabledReason} />}
       resultsHeadingId={heading} resultsHint="Nach dem ausdrücklichen Start erscheint hier Ihr Bild oder ZIP-Archiv zum Herunterladen."
       results={<EntryList entries={batch.entries} onRemove={() => { batch.remove(); setMessage(null); setAnnouncement('Datei entfernt.'); }} onEmptied={focus} labelledBy={heading}
         originalPrefix={item => `PDF · ${item.pageCount ? `${pagesLabel(item.pageCount)} · ` : ''}`} renderResult={renderResult} />} />

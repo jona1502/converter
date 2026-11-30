@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { toAction } from './helpers/steps';
 
 // Echter Durchlauf gegen den vollständigen Stack (wie convert.spec.ts): ohne Backend schlägt er fehl.
 
@@ -49,6 +50,7 @@ test('WAV → MP3 und zurück → WAV in Mono mit echten Ergebnissen', async ({ 
 
   await page.locator('input[type=file]').setInputFiles(wav('sinus.wav'));
   await page.getByLabel('Zielformat', { exact: true }).selectOption('mp3');
+  await toAction(page);
   await action.click();
   await expect(row.getByRole('link', { name: /Herunterladen/ })).toBeVisible({ timeout: 60_000 });
   const mp3Result = row.getByRole('group', { name: 'Ergebnis', exact: true });
@@ -66,6 +68,7 @@ test('WAV → MP3 und zurück → WAV in Mono mit echten Ergebnissen', async ({ 
   await page.locator('input[type=file]').setInputFiles({ name: 'sinus.mp3', mimeType: 'audio/mpeg', buffer: mp3.bytes });
   await page.getByLabel('Zielformat', { exact: true }).selectOption('wav');
   await page.getByRole('group', { name: 'Kanäle', exact: true }).getByRole('radio', { name: 'Mono' }).check();
+  await toAction(page);
   await action.click();
   await expect(row.getByRole('link', { name: /Herunterladen/ })).toBeVisible({ timeout: 60_000 });
   const wavResult = row.getByRole('group', { name: 'Ergebnis', exact: true });
@@ -89,6 +92,7 @@ test('Server lehnt beschädigte Audiodatei nach dem Start verständlich ab', asy
   // Gültiger RIFF/WAVE-Kopf, aber ohne lesbare Formatangaben: Annahme ja, Dekodierung nein.
   const broken = Buffer.concat([Buffer.from('RIFF\x24\x00\x00\x00WAVE', 'latin1'), Buffer.from('kaputt'.repeat(20), 'latin1')]);
   await page.locator('input[type=file]').setInputFiles({ name: 'kaputt.wav', mimeType: 'audio/wav', buffer: broken });
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   await expect(page.locator('.file-row[data-status="error"] .field-error')).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('a[download]')).toHaveCount(0);

@@ -135,7 +135,10 @@
     .page-eyebrow          kleine gesperrte Zeile über einer Überschrift
     .page-title / .page-lead  Seitenüberschrift (h1, Großbuchstaben) und Einleitungstext
     .section-title         Abschnittsüberschrift (h2, Großbuchstaben)
-    .step-title            zusätzlich zu .section-title: nummerierte Schritte der Werkzeugoberfläche
+    .step-title            zusätzlich zu .section-title: Überschrift „Dateien und Ergebnisse“ der Werkzeugoberfläche
+    .page-container-tool   Werkzeugseiten: breiterer Inhaltsbereich (max. 72rem), zusätzlich zu .page-container
+    .page-title-tool / .page-lead-tool / .page-section-tool
+                           kompakte Titel, Einleitung und Abschnittsabstand der Werkzeugseiten (zusätzlich zu den Basisklassen)
     .section-kicker        kleine Gruppenüberschrift (h3)
     .prose-content         Fließtext mit Abständen für h2/h3/p/ul/ol/a/code
     .link                  Textlink (unterstrichen)
@@ -172,11 +175,22 @@
     .badge + .badge-neutral | .badge-accent | .badge-success | .badge-warn | .badge-danger
 
   Werkzeugoberfläche (src/components/tools)
+    .step-card             Karte mit Schrittleiste und dem sichtbaren Schrittpanel (ToolWorkspace)
+    .step-nav / .step-tab  Schrittleiste als Segmentleiste; aria-current="step" markiert den aktiven Schritt.
+                           Auf dem Telefon zeigen inaktive Schritte nur die Nummer (Beschriftung bleibt im Namen).
+    .step-panel / .step-footer  Panel eines Schritts (mit hidden ausgeblendet) und Fußzeile mit „Weiter“
+    .settings-grid         Einstellungen als umbrechende Flex-Zeile (Kinder flex: 1 1 20rem, Optionsgruppen 24rem); p, .hint, .notice, .grid, .settings-wide und Optionsgruppen
+                           mit mindestens vier Optionen belegen die ganze Zeile (flex-basis: 100%)
+    .upload-note           Upload-Hinweis im Normalzustand: kleiner, gedämpfter Text ohne Kasten
+    .info-details          einklappbarer Zusatzhinweis unter dem Werkzeug (<details> mit <summary>)
     .drop-zone             Ablagebereich; data-dragging="true", data-disabled="true"
+    .drop-zone-compact     zusätzlich: Ablagebereich im Werkzeug, Titel (.drop-zone-head) und Button
+                           (.drop-zone-action) in einer Zeile, Hinweis (.drop-zone-hint) darunter
     .file-list / .file-row Dateiliste und Zeile (data-status spiegelt den Verarbeitungsstand)
     .file-name             Dateiname, einzeilig abgeschnitten (vollen Namen per title anbieten)
     .file-result           Ergebnisbereich einer Zeile
     .meta-list             Beschreibungsliste (<dl>) mit Paaren in <div><dt/><dd/></div>
+    .meta-list-inline      zusätzlich: Paare nebeneinander statt untereinander (in .file-result automatisch)
     .progress              <progress>-Balken (ohne value = unbestimmt)
     .variant-card / .variant-size  Ergebnisvariante (PDF) und deren Größenangabe
 */
@@ -187,6 +201,10 @@
   }
   .page-container-narrow {
     @apply mx-auto w-full max-w-3xl px-4 sm:px-6;
+  }
+  /* Werkzeugseiten: so breit wie die Kopfzeile, damit Einstellungen mehrspaltig und Ergebnisse flach bleiben. */
+  .page-container-tool {
+    @apply max-w-6xl;
   }
   .page-section {
     @apply mt-12 sm:mt-16;
@@ -218,6 +236,19 @@
     line-height: 1.5;
     letter-spacing: -0.011em;
   }
+  /* Kompakte Variante für Werkzeugseiten; die Basisklassen bleiben für Start-, Rechts- und Fehlerseiten unverändert. */
+  .page-title-tool {
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    line-height: 1.05;
+  }
+  .page-lead-tool {
+    @apply mt-2 max-w-3xl;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  .page-section-tool {
+    @apply mt-4;
+  }
   /* Abschnittsüberschrift nach .mi-display-md. */
   .section-title {
     font-family: var(--font-display);
@@ -227,10 +258,9 @@
     letter-spacing: -0.01em;
     text-transform: uppercase;
   }
-  /* Schrittüberschriften der Werkzeugoberfläche: eine Stufe kleiner, damit sie auch in der
-     22rem breiten Einstellungsspalte nicht dominieren. */
+  /* Überschrift „Dateien und Ergebnisse“ der Werkzeugoberfläche: klein, damit die Seite kompakt bleibt. */
   .step-title {
-    font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
     line-height: 1.1;
     letter-spacing: 0;
   }
@@ -471,7 +501,8 @@
     @apply flex flex-wrap gap-px rounded-control border border-border bg-border p-0;
   }
   .choice-group > label {
-    @apply flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 bg-canvas px-3 text-[0.8125rem] font-medium text-muted;
+    @apply flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 bg-canvas px-3 text-center text-[0.8125rem] font-medium text-muted;
+    overflow-wrap: normal;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     transition: background-color 0.2s ease, color 0.2s ease;
@@ -565,11 +596,149 @@
   .drop-zone[data-disabled="true"] {
     @apply border-border bg-surface-muted;
   }
+  /* Ablagebereich im Werkzeug: Titel und Button in einer Zeile (ab 40rem), der Hinweis darunter. */
+  .drop-zone-compact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    justify-items: stretch;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    text-align: left;
+  }
+  .drop-zone-compact .drop-zone-head {
+    @apply flex min-w-0 items-center gap-3;
+  }
+  .drop-zone-compact .drop-zone-action {
+    justify-self: start;
+  }
+  .drop-zone-compact .drop-zone-hint {
+    @apply border-t border-border pt-2;
+    max-width: none;
+  }
+  @media (min-width: 40rem) {
+    .drop-zone-compact {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 0.75rem 1rem;
+    }
+    .drop-zone-compact .drop-zone-hint {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* Schrittleiste und Schrittpanel der Werkzeuge */
+  .step-card {
+    @apply min-w-0 rounded-card border border-border bg-surface;
+  }
+  .step-nav ol {
+    @apply m-0 flex list-none gap-px border-b border-border bg-border p-0;
+  }
+  .step-nav li {
+    @apply flex min-w-0;
+    flex: 0 0 auto;
+  }
+  .step-nav li:has(> [aria-current="step"]),
+  .step-nav li:only-child {
+    flex: 1 1 0;
+  }
+  .step-tab {
+    @apply flex min-h-11 w-full min-w-0 cursor-pointer items-center justify-center gap-x-1 bg-canvas px-3 py-1.5 text-center text-[0.8125rem] font-medium text-muted;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+  .step-tab:hover {
+    @apply bg-fill text-ink;
+  }
+  .step-tab[aria-current="step"] {
+    @apply bg-ink font-semibold text-canvas;
+  }
+  .step-tab:focus-visible {
+    outline-offset: -3px;
+  }
+  /* Nur programmatisch fokussierter Container (tabIndex -1), kein Bedienelement. */
+  .step-panel:focus,
+  .step-panel:focus-visible {
+    outline: none;
+  }
+  /* Leere Statusregion bleibt gerendert (Live-Region), nimmt aber keinen zusätzlichen Abstand ein. */
+  .live-empty:empty {
+    margin-top: -0.75rem;
+  }
+  /* Telefon: inaktive Schritte zeigen nur die Nummer; der Name bleibt für Hilfstechnik erhalten. */
+  @media (max-width: 39.99rem) {
+    .step-tab:not([aria-current="step"]) .step-label {
+      @apply sr-only;
+    }
+    .step-tab:not([aria-current="step"]) {
+      @apply px-4;
+    }
+  }
+  @media (min-width: 40rem) {
+    .step-nav li {
+      flex: 1 1 0;
+    }
+  }
+  .step-panel {
+    @apply flex min-w-0 flex-col gap-3 p-4;
+  }
+  .step-footer {
+    @apply flex justify-end;
+  }
+  /* Einstellungen als umbrechende Flex-Zeile: Gruppen wachsen auf die freie Breite, leere Spalten gibt es nicht. */
+  .settings-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem 1.5rem;
+    min-width: 0;
+  }
+  .settings-grid > * {
+    flex: 1 1 20rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* Optionsgruppen brauchen mehr Breite: höchstens zwei je Zeile, damit lange Beschriftungen kaum umbrechen. */
+  .settings-grid > .fieldset {
+    flex-basis: 24rem;
+  }
+  .settings-grid > p,
+  .settings-grid > .hint,
+  .settings-grid > .notice,
+  .settings-grid > .grid,
+  .settings-grid > dl,
+  .settings-grid > .settings-wide,
+  .settings-grid > .fieldset:has(.choice-group > label:nth-child(4)) {
+    flex-basis: 100%;
+  }
+  .upload-note {
+    @apply text-muted;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+  .upload-note-title {
+    @apply font-medium text-ink;
+  }
+  .info-details {
+    @apply min-w-0 border border-border bg-accent-soft text-sm;
+  }
+  .info-details > summary {
+    @apply flex min-h-11 cursor-pointer items-center px-4 py-2 font-semibold text-ink;
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .info-details > p {
+    @apply px-4 pb-3 text-ink;
+    line-height: 1.5;
+  }
   .file-list {
     @apply flex flex-col divide-y divide-border rounded-card border border-border bg-surface;
   }
   .file-row {
-    @apply flex min-w-0 flex-col gap-3 px-4 py-4 sm:px-5;
+    @apply flex min-w-0 flex-col gap-2 px-4 py-3 sm:px-5;
   }
   .file-row[data-status="invalid"],
   .file-row[data-status="error"] {
@@ -578,8 +747,14 @@
   .file-name {
     @apply truncate font-semibold;
   }
+  /* Ergebnis einer Zeile: Beschreibungen, Download und Ablaufzeit nebeneinander, sobald Platz ist. */
   .file-result {
-    @apply flex flex-col gap-3 rounded-control border border-border bg-surface-muted p-4;
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border border-border bg-surface-muted p-3;
+  }
+  .file-result > div,
+  .file-result > dl,
+  .file-result > .notice {
+    flex: 1 1 100%;
   }
   .meta-list {
     @apply grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_minmax(0,1fr)];
@@ -592,6 +767,15 @@
   }
   .meta-list dd {
     @apply m-0 min-w-0 font-medium tabular-nums;
+  }
+  /* Nach .meta-list und mit höherer Spezifität, sonst gewinnt das Raster der Basisklasse. */
+  .meta-list.meta-list-inline,
+  .file-result .meta-list {
+    @apply flex flex-wrap gap-x-5 gap-y-1;
+  }
+  .meta-list.meta-list-inline > div,
+  .file-result .meta-list > div {
+    @apply flex min-w-0 gap-x-2;
   }
   .progress {
     @apply block h-1 w-full accent-accent;

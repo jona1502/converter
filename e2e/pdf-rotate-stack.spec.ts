@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { toAction } from './helpers/steps';
 
 // Echter Server (Compose-Stack, E2E_BASE_URL): echte Verarbeitung durch den isolierten Konverter.
 
@@ -35,6 +36,7 @@ test('Echte Verarbeitung: ausgewählte Seiten drehen, herunterladen, entfernen',
   await page.getByRole('radio', { name: '180°' }).check();
   await page.getByRole('radio', { name: 'Bestimmte Seiten' }).check();
   await page.getByRole('textbox', { name: 'Seitenangabe' }).fill('1,3');
+  await toAction(page);
   await expect(start(page)).toBeEnabled();
   expect(creates).toHaveLength(0);
   await start(page).click();
@@ -59,6 +61,7 @@ test('Echte Verarbeitung: Seite hinter dem Dokumentende ergibt einen verständli
   await page.locator('input[type=file]').setInputFiles(file(2));
   await page.getByRole('radio', { name: 'Bestimmte Seiten' }).check();
   await page.getByRole('textbox', { name: 'Seitenangabe' }).fill('5');
+  await toAction(page);
   await start(page).click();
   await expect(page.locator('.file-row[data-status="error"] .field-error')).toContainText('passen nicht zur PDF', { timeout: 60_000 });
   await expect(page.locator('a[download]')).toHaveCount(0);

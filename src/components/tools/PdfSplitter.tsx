@@ -157,25 +157,30 @@ export default function PdfSplitter({ initialFiles }: ToolProps) {
     : '';
   const outcome = check.ok ? (check.zip ? `ZIP mit ${check.parts ?? 'einer PDF je Seite'}${check.parts ? ' PDF-Dateien' : ''}` : 'eine PDF') : null;
 
-  return <div className="flex flex-col gap-8">
+  return <div className="flex flex-col gap-4">
     <ToolWorkspace
     selectionTitle="PDF auswählen"
+    fileCount={selected ? 1 : 0}
+    ready={!!selected && !selected.checking}
+    selectionButtonRef={choose}
+    resultsActions={(selected || busy) ? <div className="flex flex-wrap items-center gap-2">
+      {busy && job && <button type="button" className="btn btn-secondary btn-sm" onClick={() => void cancelJob(job.id).catch(failure => setError(splitMessage(failure, limits)))}>Abbrechen</button>}
+      {selected && <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>Zurücksetzen</button>}
+    </div> : null}
+    resultNotice={<>
+      {support.status === 'unsupported' && <p className="notice notice-error" role="alert">PDF teilen ist derzeit nicht verfügbar. Bitte versuchen Sie es später erneut.</p>}
+      {error && !busy && <p className="notice notice-error" role="alert">{error}</p>}
+      <div role="status" aria-live="polite" className="flex flex-col gap-2 live-empty">{notice && <p className="notice notice-info">{notice}</p>}{statusText && <p>{statusText}</p>}</div>
+    </>}
     selection={<>
-      <div className="drop-zone" onDragOver={event => event.preventDefault()}
+      <div className="drop-zone drop-zone-compact" onDragOver={event => event.preventDefault()}
         onDrop={event => { event.preventDefault(); if (support.status === 'ready') select(event.dataTransfer.files); }}>
-        <p className="text-lg font-semibold">Eine PDF hier ablegen oder auswählen.</p>
-        <p className="hint">{support.status === 'ready' ? `Höchstens ${formatBytes(limits.maxFileBytes)}.` : 'Die Dateigrenze wird vom Server geladen.'} Die Auswahl startet keinen Upload.</p>
+        <div className="drop-zone-head"><p className="text-lg font-semibold">Eine PDF hier ablegen oder auswählen.</p></div>
         <input ref={input} className="sr-only" tabIndex={-1} type="file" accept=".pdf,application/pdf" aria-label="PDF-Datei"
           onChange={event => { if (event.target.files) select(event.target.files); event.target.value = ''; }} />
-        <button ref={choose} type="button" className="btn btn-secondary" disabled={support.status !== 'ready'} onClick={() => input.current?.click()}>PDF auswählen</button>
+        <button ref={choose} type="button" className="btn btn-secondary drop-zone-action" disabled={support.status !== 'ready'} onClick={() => input.current?.click()}>PDF auswählen</button>
+        <p className="hint drop-zone-hint">{support.status === 'ready' ? `Höchstens ${formatBytes(limits.maxFileBytes)}.` : 'Die Dateigrenze wird vom Server geladen.'} Die Auswahl startet keinen Upload.</p>
       </div>
-      {support.status === 'unsupported' && <p className="notice notice-error" role="alert">PDF teilen ist derzeit nicht verfügbar. Bitte versuchen Sie es später erneut.</p>}
-      {selected && <div className="card flex min-w-0 flex-col gap-2">
-        <p className="hint">Ausgewählte PDF</p>
-        <p className="break-all font-semibold">{selected.file.name}</p>
-        <p className="tabular-nums">Größe: {formatBytes(selected.file.size)}{selected.checking ? ' · wird geprüft …' : selected.pageCount !== null ? ` · ${selected.pageCount} ${selected.pageCount === 1 ? 'Seite' : 'Seiten'}` : ' · Seitenzahl unbekannt, der Server prüft die Bereiche'}</p>
-      </div>}
-      {error && !busy && <p className="notice notice-error" role="alert">{error}</p>}
     </>}
     settings={<>
       <fieldset className="fieldset" disabled={busy}>
@@ -204,18 +209,20 @@ export default function PdfSplitter({ initialFiles }: ToolProps) {
     actionTitle="PDF teilen"
     action={<>
       <p className="hint">Erst mit „PDF teilen“ wird Ihre PDF auf den Server hochgeladen. Datei und Ergebnis werden temporär gespeichert und sind befristet verfügbar; Zurücksetzen fordert die frühere Löschung an. <a href="/lokale-verarbeitung" className="link">Mehr zur Dateiverarbeitung</a></p>
-      <button type="button" className="btn btn-primary w-full" disabled={!!disabledReason} aria-describedby={`${heading}-start`} onClick={() => void start()}>PDF teilen</button>
-      <p id={`${heading}-start`} className="hint">{disabledReason || (outcome ? `Bereit: Ergebnis ist ${outcome}.` : 'Bereit.')}</p>
-      {(selected || busy) && <div className="flex flex-wrap gap-3">
-        {busy && job && <button type="button" className="btn btn-secondary" onClick={() => void cancelJob(job.id).catch(failure => setError(splitMessage(failure, limits)))}>Abbrechen</button>}
-        {selected && <button type="button" className="btn btn-ghost" onClick={reset}>Zurücksetzen</button>}
-      </div>}
-      <div role="status" aria-live="polite" className="space-y-3">{notice && <p className="notice notice-info">{notice}</p>}{statusText && <p>{statusText}</p>}</div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <button type="button" className="btn btn-primary whitespace-nowrap sm:min-w-56" disabled={!!disabledReason} aria-describedby={`${heading}-start`} onClick={() => void start()}>PDF teilen</button>
+        <p id={`${heading}-start`} className="hint min-w-0 flex-1">{disabledReason || (outcome ? `Bereit: Ergebnis ist ${outcome}.` : 'Bereit.')}</p>
+      </div>
     </>}
     resultsHeadingId={heading}
     resultsHint={!job && !busy ? 'Nach dem ausdrücklichen Start erscheint hier Ihr Ergebnis zum Download.' : undefined}
     results={<>
-      {succeeded && result && job && <section className="card flex min-w-0 flex-col gap-3" aria-label="Ergebnis">
+      {selected && <div className="file-result gap-y-0">
+        <p className="hint">Ausgewählte PDF</p>
+        <p className="min-w-0 break-all font-semibold">{selected.file.name}</p>
+        <p className="tabular-nums">Größe: {formatBytes(selected.file.size)}{selected.checking ? ' · wird geprüft …' : selected.pageCount !== null ? ` · ${selected.pageCount} ${selected.pageCount === 1 ? 'Seite' : 'Seiten'}` : ' · Seitenzahl unbekannt, der Server prüft die Bereiche'}</p>
+      </div>}
+      {succeeded && result && job && <section className="file-result" aria-label="Ergebnis">
         <dl className="meta-list">
           <div><dt>Ergebnis</dt><dd>{result.mime === 'application/zip' ? 'ZIP mit PDF-Dateien' : 'PDF'}</dd></div>
           <div><dt>Teile</dt><dd>{String(result.details?.partCount)}</dd></div>

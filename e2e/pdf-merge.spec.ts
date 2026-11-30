@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { PDFDocument } from '@cantoo/pdf-lib';
+import { toAction } from './helpers/steps';
 
 // Die API-Doubles belegen Auswahl, Reihenfolge und gesendete Teile, nicht die echte Zusammenführung;
 // der letzte Test läuft nur gegen den echten Stack (E2E_BASE_URL).
@@ -61,6 +62,7 @@ test('Auswahl und Sortierung bleiben lokal; der Start sendet die Dateien in List
   const { creates } = await mockServer(page);
   await page.locator('input[type=file]').setInputFiles([pdf('a'), pdf('b'), pdf('c')]);
   await expect(page.locator('.file-row[data-status="ready"]')).toHaveCount(3);
+  await toAction(page);
   await expect(action(page)).toBeEnabled();
   expect(await rowNames(page)).toEqual(['1. a.pdf', '2. b.pdf', '3. c.pdf']);
 
@@ -88,6 +90,7 @@ test('Auswahl und Sortierung bleiben lokal; der Start sendet die Dateien in List
 test('Eine Änderung der Liste verwirft das Ergebnis und löscht den Auftrag', async ({ page }) => {
   const { deletes } = await mockServer(page);
   await page.locator('input[type=file]').setInputFiles([pdf('a'), pdf('b')]);
+  await toAction(page);
   await action(page).click();
   await expect(page.getByTestId('merge-result')).toBeVisible();
   await page.getByRole('button', { name: /^b\.pdf nach oben verschieben/ }).click();
@@ -99,6 +102,7 @@ test('Eine Änderung der Liste verwirft das Ergebnis und löscht den Auftrag', a
 test('Ohne zwei gültige PDFs bleibt der Start gesperrt und es wird nichts hochgeladen', async ({ page }) => {
   const { creates } = await mockServer(page);
   await page.locator('input[type=file]').setInputFiles([pdf('einzeln')]);
+  await toAction(page);
   await expect(action(page)).toBeDisabled();
   await expect(page.getByText('Wählen Sie mindestens 2 PDF-Dateien aus.')).toBeVisible();
   await page.locator('input[type=file]').setInputFiles({ name: 'bild.pdf', mimeType: 'application/pdf', buffer: Buffer.from('GIF89a nope') });
@@ -123,6 +127,7 @@ test('Mehr als zwanzig Dateien werden abgewiesen', async ({ page }) => {
 test('Verschlüsselte PDFs führen zu einer verständlichen Fehlermeldung ohne Download', async ({ page }) => {
   await mockServer(page, () => ({ status: 422, json: { error: { code: 'encrypted', message: 'x' }, requestId: 'r' } }));
   await page.locator('input[type=file]').setInputFiles([pdf('a'), pdf('b')]);
+  await toAction(page);
   await action(page).click();
   await expect(page.getByRole('alert').filter({ hasText: 'verschlüsselt' })).toBeVisible();
   await expect(page.locator('a[download]')).toHaveCount(0);
@@ -153,6 +158,7 @@ test('Echter Server: zwei PDFs werden in der gewählten Reihenfolge zusammengef�
     { name: 'drei.pdf', mimeType: 'application/pdf', buffer: await make(3) },
     { name: 'zwei.pdf', mimeType: 'application/pdf', buffer: await make(2) },
   ]);
+  await toAction(page);
   await action(page).click();
   const link = page.getByTestId('merge-result').getByRole('link', { name: /Herunterladen/ });
   await expect(link).toBeVisible({ timeout: 90_000 });
