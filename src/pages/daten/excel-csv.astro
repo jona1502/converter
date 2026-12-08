@@ -1,0 +1,7 @@
+---
+import ToolPage from '../../components/site/ToolPage.astro';
+import ExcelCsvConverter from '../../components/tools/ExcelCsvConverter';
+---
+<ToolPage toolId="excel-csv" description="Excel-Arbeitsmappen (.xlsx, .xlsm) nach ausdrücklichem Start in CSV umwandeln. Erstes oder alle Tabellenblätter, Semikolon oder Komma, UTF-8 mit oder ohne BOM; Formeln und Makros werden nie ausgeführt.">
+  <ExcelCsvConverter client:load />
+</ToolPage>
