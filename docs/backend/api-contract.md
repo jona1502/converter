@@ -8,7 +8,8 @@ Stand: B01 (24.10.2026). Verbindlicher Vertrag zwischen Frontend (`src/lib/api/`
 
 - Fünf Werkzeuge: `image-convert`, `image-compress`, `image-resize`, `pdf-compress`, `audio-convert`.
 - Ein Bild = ein Auftrag mit genau einem Ergebnis. Eine PDF = ein Auftrag mit bis zu drei sequenziell erzeugten Ergebnissen (`high`, `balanced`, `small`). Eine Audiodatei = ein Auftrag mit genau einem Ergebnis.
-- Nicht im Umfang: Konten, Abos, Office/Video, M4A/AAC, OCR, ZIP-Downloads, Moduswahlschalter Browser/Server, automatische Rückfälle zwischen Server und Browser.
+- Ein Video (`video-convert`, seit 2026-12) = ein Auftrag mit genau einem Ergebnis (MP4, MP3 oder WAV); siehe „Optionen Video“.
+- Nicht im Umfang: Konten, Abos, Office, Videoschnitt und -download von Portalen, M4A/AAC, OCR, ZIP-Downloads, Moduswahlschalter Browser/Server, automatische Rückfälle zwischen Server und Browser.
 
 ## 2. Allgemeines
 
@@ -223,6 +224,20 @@ Antwort `202` (bzw. `200` bei Replay): `Job` (Abschnitt 5) und `Location: /api/v
 - Details: `{ "pageCount", "sourcePageCount", "archive" }` (Komponente `PdfImageDetails`). Fortschritt: `progress` `{ "step": "encode", "current", "total" }` in Seiten.
 - Fehlercodes: `encrypted`, `parse-failed` (beschädigt oder Seite außerhalb des Dokuments), `dimensions-too-large` (Seite über 40 MP oder 16.383 px), `result-too-large` (zu viele Seiten oder Ergebnis über dem Budget), `timeout`, `memory-limit`. Ohne bestätigte Rundreise-Probe antwortet `POST /jobs` mit `503 service-unavailable`.
 
+#### Optionen Video
+
+```json
+{ "tool": "video-convert", "format": "mp4", "quality": 0.8 }
+```
+
+- `format`: `mp4` (H.264 `yuv420p` + AAC, `faststart`) | `mp3` (nur Tonspur, LAME VBR) | `wav` (nur Tonspur, PCM 16 Bit). Pflicht.
+- `quality`: Zahl 0..1, Standard 0,8, wirkt nur bei `mp3` (`-q:a = round((1 − quality) · 9)`, 0,8 ≈ V2). Bei `mp4`/`wav` zulässig, aber ohne Wirkung.
+- Eingabe: MP4, MOV, M4V, WebM, MKV (Magic Bytes; `input.format` `mp4` | `mov` | `m4v` | `webm` | `mkv`). Sind die Quellspuren schon H.264 (`yuv420p`) und AAC (oder es gibt keinen Ton), wird ohne Neukodierung umverpackt (`remuxed: true`); sonst wird nur die unpassende Spur neu kodiert. Größere Videos als `maxEdge` werden abgelehnt, nicht verkleinert.
+- Metadaten, Kapitel, Untertitel und Datenspuren werden nicht übernommen.
+- Details: `{ "format", "durationSeconds", "remuxed" }` (Komponente `VideoDetails`). Fortschritt: `progress` `{ "step": "encode", "current", "total" }` in Millisekunden Spielzeit.
+- Fehlercodes: `no-audio-stream` (Ziel MP3/WAV, Video ohne Tonspur), `unsupported-video` (Ziel MP4 ohne verwertbare Videospur), `duration-too-long`, `dimensions-too-large`, `result-too-large`, `decode-failed`, `encode-failed`, `timeout`. Ohne bestätigte ffmpeg-Probe (`capabilities.video.available`) fehlt das Werkzeug in `tools` und `POST /jobs` antwortet `503 service-unavailable`.
+- Design und ffmpeg-Argumente: `docs/superpowers/specs/2026-12-08-video-convert-design.md`.
+
 #### Optionen PDF
 
 ```json
@@ -332,6 +347,7 @@ cancelled ◀── cancel ─┘        jeder Zustand ──TTL──▶ expire
 - Bild: `{ "format", "width", "height", "sourceWidth", "sourceHeight", "upscaled", "transparencyFlattened", "qualityApplied" }`.
 - Audio: `{ "format", "durationSeconds", "sampleRate", "channels", "qualityApplied" }` (Komponente `AudioDetails`). `durationSeconds` ist die tatsächlich dekodierte Dauer (auf Millisekunden gerundet), `channels` die Kanalzahl des Ergebnisses. `input.width`/`input.height` bleiben bei Audio `null`.
 - PDF zu Bild: `{ "pageCount", "sourcePageCount", "archive" }` (Komponente `PdfImageDetails`); `pageCount` sind die gerenderten Seiten.
+- Video: `{ "format", "durationSeconds", "remuxed" }` (Komponente `VideoDetails`); `remuxed` nur bei `mp4` möglich. `input.width`/`input.height` bleiben `null`.
 - PDF-Variante: wie `PdfVariantResult` in `src/lib/pdf/types.ts` ohne `blob`: `originalSize`, `imagesRecompressed`, `imagesResized`, `imagesSkipped`, `imagesNotSmaller`, `streamsCompressed`, `objectsRemoved`, `notes[]` (Codes wie dort). `size` kann größer als die Eingabe sein; das wird offen angezeigt.
 
 ### `analysis` (PDF)
@@ -344,6 +360,7 @@ Wie `PdfAnalysis` in `src/lib/pdf/types.ts` (`fileSize`, `pdfVersion`, `pageCoun
 - PDF: `<stamm>-<level>.pdf`, Fallback-Stamm `dokument`.
 - PDF zu Bild: Einzelbild `<stamm>-seite-<n>.<ext>` (`png`, `jpg`, `webp`), Archiv `<stamm>-bilder.zip`; Fallback-Stamm `dokument`.
 - Audio: `<stamm>.<ext>`, Suffix `-konvertiert` nur, wenn Zielformat = Eingabeformat (wie beim Bildkonverter). Endungen `mp3`, `wav`, `flac`, `ogg`; MIME `audio/mpeg`, `audio/wav`, `audio/flac`, `audio/ogg`. Fallback-Stamm `audio`.
+- Video: `<stamm>.<ext>` (`mp4`, `mp3`, `wav`), Suffix `-konvertiert` nur bei MP4 zu MP4. MIME `video/mp4`, `audio/mpeg`, `audio/wav`. Fallback-Stamm `video`.
 - Eindeutigkeit innerhalb eines Stapels (`a-2.webp`) stellt das Frontend über das `download`-Attribut her.
 
 ## 6. Grenzwerte (Startwerte, konfigurierbar)
@@ -360,6 +377,10 @@ Wie `PdfAnalysis` in `src/lib/pdf/types.ts` (`fileSize`, `pdfVersion`, `pageCoun
 | Audio-Dauer | 1800 s | Worker (Header, dann beim Dekodieren gezählt) |
 | Audio-Kanäle / Abtastrate | 8 / 192.000 Hz | Worker |
 | Audio-Ausgabe | 419.430.400 Bytes | Worker während des Schreibens |
+| Video-Eingabe | 524.288.000 Bytes (500 MiB) | API (streamend) + Worker |
+| Video-Dauer / Kante | 1800 s / 4096 px | Worker (ffprobe; ffmpeg zusätzlich mit `-t`) |
+| Video-Ausgabe | 1.073.741.824 Bytes | Worker (`-fs` knapp darunter, RLIMIT_FSIZE) |
+| Video-Prozess | 600 s, 2 GiB Adressraum je Prozess, ffmpeg mit 2 Threads | Worker |
 | Auftragsgültigkeit | 3600 s ab Annahme | API/Cleanup |
 | Aktive Aufträge je Sitzung | 3 | API |
 | Aktive Aufträge global | 50 | API |
@@ -367,10 +388,10 @@ Wie `PdfAnalysis` in `src/lib/pdf/types.ts` (`fileSize`, `pdfVersion`, `pageCoun
 | Prozesszeit | 120 s Bild, 300 s PDF gesamt, 300 s Audio | Worker (Kindprozess wird beendet) |
 | Speicherbudget | 5 GB inkl. Reservierungen | API (Annahme) + Worker (Schreiben) |
 | Cleanup-Intervall | 60 s | Cleanup-Dienst |
-| Physische Löschung nach Ablauf/Löschung | spätestens 10 min (Cleanup-Fenster + Download-Grenze) | Cleanup |
+| Physische Löschung nach Ablauf/Löschung | spätestens 15 min (`PHYSICAL_DELETE_MAX_SECONDS` 900; deckt das Video-Zeitlimit plus Cleanup-Fenster) | Cleanup |
 | Uploadparallelität im Frontend | 2 | Frontend |
 
-Folge der Startwerte: `UPLOAD_MAX_SECONDS` 600 setzt für eine 100-MB-PDF mindestens etwa 1,3 Mbit/s Uploadrate voraus; langsamere Verbindungen erhalten einen Abbruch und eine verständliche Meldung. Ein Stapel mit 30 Bildern braucht wegen 10 Erstellungen/Minute mindestens etwa drei Minuten. Das Frontend wartet sichtbar auf freie Plätze (`Retry-After`), statt alle Dateien gleichzeitig hochzuladen.
+Folge der Startwerte: `UPLOAD_MAX_SECONDS` 600 setzt für eine 100-MB-PDF mindestens etwa 1,3 Mbit/s Uploadrate voraus, für ein 500-MiB-Video etwa 7 Mbit/s; langsamere Verbindungen erhalten einen Abbruch und eine verständliche Meldung. Ein Stapel mit 30 Bildern braucht wegen 10 Erstellungen/Minute mindestens etwa drei Minuten. Das Frontend wartet sichtbar auf freie Plätze (`Retry-After`), statt alle Dateien gleichzeitig hochzuladen.
 
 Client-IP: nur aus `X-Forwarded-For`, wenn die direkte Gegenstelle in `TRUSTED_PROXIES` liegt; sonst die Gegenstelle selbst. In Redis nur gehasht.
 

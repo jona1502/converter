@@ -6,6 +6,7 @@ const tools = [
   { label: 'Bild zu PDF', path: '/pdf/aus-bildern', group: 'Konvertieren' },
   { label: 'PDF zu Bild', path: '/pdf/zu-bild', group: 'Konvertieren' },
   { label: 'Audio konvertieren', path: '/audio/konvertieren', group: 'Konvertieren' },
+  { label: 'Video konvertieren', path: '/video/konvertieren', group: 'Konvertieren' },
   { label: 'Bilder komprimieren', path: '/bilder/komprimieren', group: 'Komprimieren' },
   { label: 'PDF komprimieren', path: '/pdf/komprimieren', group: 'Komprimieren' },
   { label: 'Bilder skalieren', path: '/bilder/skalieren', group: 'Skalieren' },

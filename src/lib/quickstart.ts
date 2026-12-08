@@ -1,6 +1,6 @@
 /**
  * Typerkennung und Aktionswahl der Startseite. Gelesen werden nur die ersten Bytes jeder Datei,
- * Bilder, PDF und Audio werden an der Signatur erkannt. Markdown benötigt eine passende Endung
+ * Bilder, PDF, Audio und Video werden an der Signatur erkannt. Markdown benötigt eine passende Endung
  * und gültigen UTF-8-Text. Alles bleibt lokal und ohne Upload.
  * Die Aktionen je Typ kommen aus dem Werkzeugkatalog.
  */
@@ -9,16 +9,18 @@ import { detectFormat } from './image/sniff';
 import { findPdfSignature } from './pdf/signature';
 import { AUDIO_SNIFF_BYTES, sniffAudio } from './audio/sniff';
 import { checkMarkdownFile } from './markdown';
+import { sniffVideo } from './video';
 
-export type FileKind = 'image' | 'pdf' | 'audio' | 'markdown';
+export type FileKind = 'image' | 'pdf' | 'audio' | 'video' | 'markdown';
 
 /** Gruppen in fester Reihenfolge der Anzeige. */
-export const FILE_KINDS: readonly FileKind[] = ['image', 'pdf', 'audio', 'markdown'];
+export const FILE_KINDS: readonly FileKind[] = ['image', 'pdf', 'audio', 'video', 'markdown'];
 
 const KIND_INFO: Readonly<Record<FileKind, { label: string; category: ToolCategory }>> = {
   image: { label: 'Bild', category: 'bilder' },
   pdf: { label: 'PDF', category: 'pdf' },
   audio: { label: 'Audio', category: 'audio' },
+  video: { label: 'Video', category: 'video' },
   markdown: { label: 'Markdown', category: 'pdf' },
 };
 
@@ -32,6 +34,7 @@ export function detectKindFromHead(head: Uint8Array): FileKind | null {
   if (detectFormat(head)) return 'image';
   if (findPdfSignature(head) >= 0) return 'pdf';
   if (sniffAudio(head)) return 'audio';
+  if (sniffVideo(head)) return 'video';
   return null;
 }
 

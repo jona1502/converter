@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Laufzeitimage des privaten Konverters (Pillow/pikepdf/soundfile) für den Go-Worker.
+# Laufzeitimage des privaten Konverters (Pillow/pikepdf/soundfile, ffmpeg) für den Go-Worker.
 #   docker build -t mi-converter-converter:local converter
 # Tests im Linux-Container (inklusive Sandboxproben):
 #   docker build --target test -t mi-converter-converter-test:local converter
@@ -53,6 +53,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN groupadd --system --gid 10001 converter \
     && useradd --system --uid 10001 --gid 10001 --no-create-home \
        --home-dir /nonexistent --shell /usr/sbin/nologin converter
+# ffmpeg/ffprobe für video-convert; Tests laufen sonst nur mit Skip.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=build-test /opt/venv /opt/venv
 WORKDIR /app
 COPY pyproject.toml ./
@@ -69,6 +73,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN groupadd --system --gid 10001 converter \
     && useradd --system --uid 10001 --gid 10001 --no-create-home \
        --home-dir /nonexistent --shell /usr/sbin/nologin converter
+# ffmpeg/ffprobe (Debian trixie: libx264, libmp3lame, AAC) für video-convert.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/* \
+    && ffmpeg -hide_banner -loglevel error -encoders > /tmp/encoders \
+    && grep -q ' libx264 ' /tmp/encoders && grep -q ' libmp3lame ' /tmp/encoders \
+    && grep -q ' aac ' /tmp/encoders && rm /tmp/encoders
 COPY --from=build /opt/venv /opt/venv
 # Paket root-eigen in site-packages: `python -I -m converter.cli` braucht
 # weder Arbeitsverzeichnis noch PYTHONPATH (Go übergibt kaum Umgebung).

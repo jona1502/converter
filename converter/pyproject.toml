@@ -9,7 +9,8 @@ requires-python = ">=3.13,<3.14"
 # Markdown wird mit markdown-it-py geparst und direkt mit ReportLab erzeugt.
 # PDF zu Bild rastert mit pypdfium2 (PDFium, BSD-3/Apache-2.0; Wheel bündelt
 # die Bibliothek), Entscheidung in docs/superpowers/specs/2026-11-18-pdf-to-image-design.md.
-# Kein FastAPI, SQLAlchemy, Celery, Redis, pydantic, ffmpeg oder PyAV.
+# Kein FastAPI, SQLAlchemy, Celery, Redis, pydantic oder PyAV. Video nutzt die
+# ffmpeg-Binärdateien aus dem Image (Systempaket), keine Python-Bindings.
 dependencies = [
     "pillow==13.0.0",
     "pikepdf==10.17.0",

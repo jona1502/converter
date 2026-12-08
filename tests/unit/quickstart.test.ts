@@ -34,6 +34,18 @@ describe('Typerkennung', () => {
     expect(detectKindFromHead(WAV)).toBe('audio');
   });
 
+  it('erkennt MP4, MOV und Matroska als Video, AVIF und M4A aber nicht', () => {
+    expect(detectKindFromHead(concat(Uint8Array.of(0, 0, 0, 0x20), ascii('ftypisom'), Uint8Array.of(0, 0, 2, 0)))).toBe('video');
+    expect(detectKindFromHead(concat(Uint8Array.of(0, 0, 0, 0x14), ascii('ftypqt  '), Uint8Array.of(0, 0, 2, 0)))).toBe('video');
+    expect(detectKindFromHead(concat(Uint8Array.of(0x1a, 0x45, 0xdf, 0xa3, 0xa3, 0x42, 0x82, 0x84), ascii('webm')))).toBe('video');
+    expect(detectKindFromHead(concat(Uint8Array.of(0, 0, 0, 0x20), ascii('ftypM4A '), Uint8Array.of(0, 0, 2, 0)))).toBeNull();
+  });
+
+  it('bietet für Video nur Video konvertieren', () => {
+    expect(toolsForKind('video').map((tool) => tool.id)).toEqual(['video-konvertieren']);
+    expect(toolsForKind('video').map(actionLabel)).toEqual(['Konvertieren']);
+  });
+
   it('lässt Endung und MIME-Typ außer Acht', async () => {
     expect(await detectFileKind(file(PNG, 'foto.pdf'))).toBe('image');
     expect(await detectFileKind(file(PDF, 'ton.mp3'))).toBe('pdf');

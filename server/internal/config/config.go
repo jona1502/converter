@@ -75,6 +75,11 @@ type Config struct {
 	AudioMaxChannels         int64
 	AudioMaxSampleRate       int64
 	AudioMaxOutputBytes      int64
+	VideoMaxInputBytes       int64
+	VideoMaxDurationSeconds  int64
+	VideoMaxEdge             int64
+	VideoMaxOutputBytes      int64
+	VideoMemoryBytes         int64
 	JobTTL                   time.Duration
 	JobMaxAttempts           int
 	SessionTTL               time.Duration
@@ -87,6 +92,7 @@ type Config struct {
 	ImageTimeout             time.Duration
 	PdfTimeout               time.Duration
 	AudioTimeout             time.Duration
+	VideoTimeout             time.Duration
 	MarkdownTimeout          time.Duration
 	StorageBudgetBytes       int64
 	CleanupInterval          time.Duration
@@ -153,6 +159,13 @@ func Load(lookup LookupFunc) (*Config, error) {
 	c.AudioMaxChannels = p.positive("AUDIO_MAX_CHANNELS", 8)
 	c.AudioMaxSampleRate = p.positive("AUDIO_MAX_SAMPLE_RATE", 192_000)
 	c.AudioMaxOutputBytes = p.positive("AUDIO_MAX_OUTPUT_BYTES", 419_430_400)
+	// Video (docs/superpowers/specs/2026-12-08-video-convert-design.md).
+	c.VideoMaxInputBytes = p.positive("VIDEO_MAX_INPUT_BYTES", 524_288_000)
+	c.VideoMaxDurationSeconds = p.positive("VIDEO_MAX_DURATION_SECONDS", 1800)
+	c.VideoMaxEdge = p.positive("VIDEO_MAX_EDGE", 4096)
+	c.VideoMaxOutputBytes = p.positive("VIDEO_MAX_OUTPUT_BYTES", 1_073_741_824)
+	// RLIMIT_AS je Prozess (Konverter und ffmpeg); libx264 braucht bei 4K mehr als 1 GiB.
+	c.VideoMemoryBytes = p.positive("VIDEO_MEMORY_BYTES", 2_147_483_648)
 
 	c.JobTTL = p.seconds("JOB_TTL_SECONDS", 3600)
 	c.JobMaxAttempts = int(p.positive("JOB_MAX_ATTEMPTS", 3))
@@ -167,12 +180,14 @@ func Load(lookup LookupFunc) (*Config, error) {
 	c.ImageTimeout = p.seconds("IMAGE_TIMEOUT_SECONDS", 120)
 	c.PdfTimeout = p.seconds("PDF_TIMEOUT_SECONDS", 300)
 	c.AudioTimeout = p.seconds("AUDIO_TIMEOUT_SECONDS", 300)
+	c.VideoTimeout = p.seconds("VIDEO_TIMEOUT_SECONDS", 600)
 
 	c.StorageBudgetBytes = p.positive("STORAGE_BUDGET_BYTES", 5_000_000_000)
 	c.CleanupInterval = p.seconds("CLEANUP_INTERVAL_SECONDS", 60)
 	c.DownloadMax = p.seconds("DOWNLOAD_MAX_SECONDS", 300)
 	c.DeleteAfterDownload = p.boolean("DELETE_AFTER_DOWNLOAD", false)
-	c.PhysicalDeleteMax = p.seconds("PHYSICAL_DELETE_MAX_SECONDS", 600)
+	// Deckt das längste Parser-Zeitlimit (Video 600 s) plus Cleanup-Karenz ab.
+	c.PhysicalDeleteMax = p.seconds("PHYSICAL_DELETE_MAX_SECONDS", 900)
 	c.UploadConcurrency = int(p.positive("UPLOAD_CONCURRENCY", 2))
 	c.UploadMax = p.seconds("UPLOAD_MAX_SECONDS", 600)
 	c.WorkerConcurrency = int(p.positive("WORKER_CONCURRENCY", 1))
@@ -202,7 +217,8 @@ func (c *Config) crossChecks() []string {
 		problems = append(problems, Prefix+"SESSION_TTL_SECONDS muss JOB_TTL_SECONDS abdecken")
 	}
 	need := max(c.DownloadMax, c.ImageTimeout+c.CleanupInterval, c.PdfTimeout+c.CleanupInterval,
-		c.AudioTimeout+c.CleanupInterval, c.MarkdownTimeout+c.CleanupInterval) +
+		c.AudioTimeout+c.CleanupInterval, c.MarkdownTimeout+c.CleanupInterval,
+		c.VideoTimeout+c.CleanupInterval) +
 		c.CleanupInterval + 10*time.Second
 	if c.PhysicalDeleteMax < need {
 		problems = append(problems, Prefix+"PHYSICAL_DELETE_MAX_SECONDS muss Download, Parser-Zeitlimit und Cleanup-Karenz abdecken")
@@ -242,7 +258,7 @@ func (c *Config) IsProduction() bool { return c.Environment == Production }
 
 // MaxUploadInputBytes: größte Eingabe über alle Werkzeuge.
 func (c *Config) MaxUploadInputBytes() int64 {
-	return max(c.ImageMaxInputBytes, c.PdfMaxInputBytes, c.AudioMaxInputBytes, c.MarkdownMaxInputBytes, c.ImagePdfMaxInputBytes)
+	return max(c.ImageMaxInputBytes, c.PdfMaxInputBytes, c.AudioMaxInputBytes, c.MarkdownMaxInputBytes, c.ImagePdfMaxInputBytes, c.VideoMaxInputBytes)
 }
 
 // SlogLevel bildet LogLevel auf log/slog ab.

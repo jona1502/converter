@@ -100,6 +100,7 @@ type session struct {
 	merge     bool
 	imagePdf  bool
 	pdfImage  bool
+	video     bool
 	onEvent   func(Event) error
 	analysis  bool
 	next      int // Index des nächsten offenen Ergebnisses
@@ -198,6 +199,8 @@ func (s *session) handle(data []byte) error {
 			details, err = ValidateImagePdfDetails(o["details"], s.req.Limits)
 		case s.pdfImage:
 			details, err = ValidatePdfImageDetails(o["details"], s.req.Limits)
+		case s.video:
+			details, err = ValidateVideoDetails(o["details"], s.req.Limits)
 		case s.audio:
 			details, err = ValidateAudioDetails(o["details"], s.req.Limits)
 		default:
@@ -221,6 +224,8 @@ func (s *session) handle(data []byte) error {
 			limit = s.req.Limits.PdfMaxResultsTotalBytes
 		case s.audio:
 			limit = s.req.Limits.AudioMaxOutputBytes
+		case s.video:
+			limit = s.req.Limits.VideoMaxOutputBytes
 		}
 		size, err := CheckResult(t.Path, limit)
 		s.finish(t)
@@ -266,7 +271,7 @@ func (s *session) handle(data []byte) error {
 func (s *session) progress(data []byte) error {
 	if !s.pdf {
 		var optional []string
-		if s.audio || s.pdfImage {
+		if s.audio || s.pdfImage || s.video {
 			optional = []string{"progress"}
 		}
 		o, err := parseObject(data, []string{"kind", "phase"}, optional)
@@ -331,7 +336,7 @@ func (r *Runner) Run(ctx context.Context, req Request, onEvent func(Event) error
 	if err != nil {
 		return Outcome{}, err
 	}
-	s := &session{req: req, pdf: req.isPDF(), audio: req.isAudio(), markdown: req.isMarkdown(), rotate: req.isRotate(), split: req.isSplit(), merge: req.isPdfMerge(), imagePdf: req.isImagePdf(), pdfImage: req.isPDFImage(), onEvent: onEvent}
+	s := &session{req: req, pdf: req.isPDF(), audio: req.isAudio(), markdown: req.isMarkdown(), rotate: req.isRotate(), split: req.isSplit(), merge: req.isPdfMerge(), imagePdf: req.isImagePdf(), pdfImage: req.isPDFImage(), video: req.isVideo(), onEvent: onEvent}
 	res, err := r.execute(ctx, "run", payload, req.Timeout, s.handle)
 	if err != nil {
 		return Outcome{}, err

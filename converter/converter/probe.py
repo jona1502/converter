@@ -3,7 +3,8 @@
 Wie ``backend/app/api/capabilities.py`` bzw. ``capabilities()`` der
 Bildpipeline, aber zusätzlich mit den Encoderparametern der Pipeline für
 jedes Ausgabeformat, einer PDF-Rundreise mit pikepdf und Audio-Rundreisen
-mit soundfile (libsndfile aus dem Wheel). Schreibt nichts auf die Platte und
+mit soundfile (libsndfile aus dem Wheel). Video: Rundreise mit ffmpeg/ffprobe
+als Kindprozesse, nur wenn installiert. Schreibt nichts auf die Platte und
 läuft nach ``sandbox.isolate``.
 """
 
@@ -26,6 +27,7 @@ from converter.processing.audio import pipeline as audio
 from converter.processing.images.pipeline import INPUTS, OUTPUTS, flatten, save_options
 from converter.processing.markdown.pipeline import render_pdf
 from converter.processing.pdfimage.pipeline import pixel_size
+from converter.processing.video import pipeline as video
 from converter.protocol import PROTOCOL_VERSION
 
 SIDE = 32
@@ -204,6 +206,7 @@ def run_probe() -> dict[str, Any]:
         "pdf": probe_pdf(),
         "markdown": {"available": probe_markdown()},
         "pdfImage": {"available": probe_pdf_image()},
+        "video": {"available": video.probe_available()},
         "audio": {
             "inputFormats": [name for name in audio.INPUTS if probe_audio_input(name)],
             "outputFormats": [name for name in audio.OUTPUTS if probe_audio_output(name)],

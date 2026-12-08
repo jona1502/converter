@@ -45,6 +45,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <p>Audiodateien werden neu kodiert. Tags und Metadaten wie Titel, Interpret und Album sowie eingebettete Cover gehen dabei verloren. Die Abtastrate bleibt erhalten; MP3 und OGG sind verlustbehaftet.</p>
           <p>Unterstützt werden MP3, WAV, FLAC und OGG, nicht aber M4A oder AAC. Dauer, Kanäle und Abtastrate prüft erst der Server; zu lange Dateien werden abgelehnt.</p>
         </section>
+        <section class="card" aria-labelledby="video">
+          <h2 id="video" class="section-title">Videos</h2>
+          <p>Videos werden als MP4 mit H.264 und AAC ausgegeben oder auf die Tonspur als MP3 oder WAV reduziert. Passen die Spuren schon, wird ohne Neukodierung umverpackt. Metadaten wie Aufnahmeort, Kapitel und Untertitel werden nicht übernommen.</p>
+          <p>Unterstützt werden MP4, MOV, M4V, WebM und MKV. Dauer und Auflösung prüft erst der Server; zu lange oder größere Videos als 4K werden abgelehnt, nicht gekürzt oder verkleinert.</p>
+        </section>
       </div>
 
       <section aria-labelledby="sitzung">
