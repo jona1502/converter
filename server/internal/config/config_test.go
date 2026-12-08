@@ -64,7 +64,7 @@ func TestDefaultsMatchContractLimits(t *testing.T) {
 		{"AudioMaxSampleRate", c.AudioMaxSampleRate, int64(192_000)},
 		{"AudioMaxOutputBytes", c.AudioMaxOutputBytes, int64(419_430_400)},
 		{"AudioTimeout", c.AudioTimeout, 300 * time.Second},
-		{"VideoMaxInputBytes", c.VideoMaxInputBytes, int64(524_288_000)},
+		{"VideoMaxInputBytes", c.VideoMaxInputBytes, int64(104_857_600)},
 		{"VideoMaxDurationSeconds", c.VideoMaxDurationSeconds, int64(1800)},
 		{"VideoMaxEdge", c.VideoMaxEdge, int64(4096)},
 		{"VideoMaxOutputBytes", c.VideoMaxOutputBytes, int64(1_073_741_824)},
@@ -93,8 +93,8 @@ func TestDefaultsMatchContractLimits(t *testing.T) {
 		{"DatabasePoolSize", c.DatabasePoolSize, 5},
 		{"HealthCheckTimeout", c.HealthCheckTimeout, 2 * time.Second},
 		{"LogLevel", c.LogLevel, "INFO"},
-		// Video (500 MiB) ist die größte Eingabe und bestimmt die Reservierung.
-		{"MaxUploadInputBytes", c.MaxUploadInputBytes(), int64(524_288_000)},
+		// Audio, Bild-PDF und Video (je 100 MiB) sind die größten Eingaben und bestimmen die Reservierung.
+		{"MaxUploadInputBytes", c.MaxUploadInputBytes(), int64(104_857_600)},
 	}
 	for _, tc := range checks {
 		if tc.got != tc.want {

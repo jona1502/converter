@@ -63,7 +63,7 @@ describe('Fehlertexte', () => {
     );
     expect(videoErrorMessage('duration-too-long', DEFAULT_VIDEO_LIMITS)).toContain('30');
     expect(videoErrorMessage('dimensions-too-large', DEFAULT_VIDEO_LIMITS)).toContain('4.096');
-    expect(videoErrorMessage('file-too-large', DEFAULT_VIDEO_LIMITS)).toContain(formatBytes(524_288_000));
+    expect(videoErrorMessage('file-too-large', DEFAULT_VIDEO_LIMITS)).toContain(formatBytes(104_857_600));
     expect(videoErrorMessage('session-required', DEFAULT_VIDEO_LIMITS)).toBeNull();
   });
 

@@ -124,7 +124,7 @@ export interface VideoLimits {
 /** Startwerte laut Vertrag, bis der Server capabilities.video meldet. */
 export const DEFAULT_VIDEO_LIMITS: VideoLimits = {
   maxFiles: 30,
-  maxFileBytes: 524_288_000,
+  maxFileBytes: 104_857_600,
   maxDurationSeconds: 1800,
   maxEdge: 4096,
   maxOutputBytes: 1_073_741_824,

@@ -111,7 +111,7 @@ func DefaultLimits() Limits {
 		AudioMaxChannels:        8,
 		AudioMaxSampleRate:      192_000,
 		AudioMaxOutputBytes:     419_430_400,
-		VideoMaxInputBytes:      524_288_000,
+		VideoMaxInputBytes:      104_857_600,
 		VideoMaxDurationSeconds: 1800,
 		VideoMaxEdge:            4096,
 		VideoMaxOutputBytes:     1_073_741_824,

@@ -35,7 +35,7 @@ class Limits:
     image_pdf_max_images: int = 30
     image_pdf_max_input_bytes: int = 104_857_600
     pdf_render_max_pages: int = 100
-    video_max_input_bytes: int = 524_288_000
+    video_max_input_bytes: int = 104_857_600
     video_max_duration_seconds: int = 1800
     video_max_edge: int = 4096
     video_max_output_bytes: int = 1_073_741_824

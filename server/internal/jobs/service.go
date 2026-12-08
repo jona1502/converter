@@ -33,7 +33,7 @@ type Limits struct {
 	ImageMaxInputBytes    int64         // 52_428_800
 	PDFMaxInputBytes      int64         // 100_000_000
 	AudioMaxInputBytes    int64         // 104_857_600
-	VideoMaxInputBytes    int64         // 524_288_000 (0 = kein Video)
+	VideoMaxInputBytes    int64         // 104_857_600 (0 = kein Video)
 	StorageBudgetBytes    int64         // 5_000_000_000
 	SessionMaxActiveJobs  int           // 3
 	GlobalMaxActiveJobs   int           // 50

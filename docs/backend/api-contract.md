@@ -393,7 +393,7 @@ Wie `PdfAnalysis` in `src/lib/pdf/types.ts` (`fileSize`, `pdfVersion`, `pageCoun
 | Audio-Dauer | 1800 s | Worker (Header, dann beim Dekodieren gezählt) |
 | Audio-Kanäle / Abtastrate | 8 / 192.000 Hz | Worker |
 | Audio-Ausgabe | 419.430.400 Bytes | Worker während des Schreibens |
-| Video-Eingabe | 524.288.000 Bytes (500 MiB) | API (streamend) + Worker |
+| Video-Eingabe | 104.857.600 Bytes (100 MiB) | API (streamend) + Worker |
 | Video-Dauer / Kante | 1800 s / 4096 px | Worker (ffprobe; ffmpeg zusätzlich mit `-t`) |
 | Video-Ausgabe | 1.073.741.824 Bytes | Worker (`-fs` knapp darunter, RLIMIT_FSIZE) |
 | Video-Prozess | 600 s, 2 GiB Adressraum je Prozess, ffmpeg mit 2 Threads | Worker |

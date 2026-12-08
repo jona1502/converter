@@ -43,7 +43,7 @@ const capabilities = {
   },
   video: {
     available: true, inputFormats: ['mp4', 'mov', 'm4v', 'webm', 'mkv'], outputFormats: ['mp4', 'mp3', 'wav'], qualityFormats: ['mp3'],
-    defaultQuality: 0.8, maxFileBytes: 524288000, maxDurationSeconds: 1800, maxEdge: 4096, maxOutputBytes: 1073741824,
+    defaultQuality: 0.8, maxFileBytes: 104857600, maxDurationSeconds: 1800, maxEdge: 4096, maxOutputBytes: 1073741824,
   },
   spreadsheet: {
     available: true, inputExtensions: ['xlsx', 'xlsm'], delimiters: [';', ','], encodings: ['utf-8-sig', 'utf-8'],

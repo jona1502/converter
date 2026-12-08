@@ -62,7 +62,7 @@ func TestAdapterBuildsVideoRequest(t *testing.T) {
 	if req.Timeout != 500*time.Second || req.MemoryBytes != 3<<30 || req.OutputLimit != 700_000_000 {
 		t.Fatalf("Grenzen: timeout=%v memory=%d output=%d", req.Timeout, req.MemoryBytes, req.OutputLimit)
 	}
-	if req.Limits.VideoMaxEdge != 1920 || req.Limits.VideoMaxInputBytes != 524_288_000 || req.Limits.VideoMaxDurationSeconds != 1800 {
+	if req.Limits.VideoMaxEdge != 1920 || req.Limits.VideoMaxInputBytes != 104_857_600 || req.Limits.VideoMaxDurationSeconds != 1800 {
 		t.Fatalf("Videogrenzen: %+v", req.Limits)
 	}
 	// Andere Werkzeuge behalten die Parsergrenzen.

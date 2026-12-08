@@ -171,7 +171,7 @@ func Load(lookup LookupFunc) (*Config, error) {
 	c.AudioMaxSampleRate = p.positive("AUDIO_MAX_SAMPLE_RATE", 192_000)
 	c.AudioMaxOutputBytes = p.positive("AUDIO_MAX_OUTPUT_BYTES", 419_430_400)
 	// Video (docs/superpowers/specs/2026-12-08-video-convert-design.md).
-	c.VideoMaxInputBytes = p.positive("VIDEO_MAX_INPUT_BYTES", 524_288_000)
+	c.VideoMaxInputBytes = p.positive("VIDEO_MAX_INPUT_BYTES", 104_857_600)
 	c.VideoMaxDurationSeconds = p.positive("VIDEO_MAX_DURATION_SECONDS", 1800)
 	c.VideoMaxEdge = p.positive("VIDEO_MAX_EDGE", 4096)
 	c.VideoMaxOutputBytes = p.positive("VIDEO_MAX_OUTPUT_BYTES", 1_073_741_824)

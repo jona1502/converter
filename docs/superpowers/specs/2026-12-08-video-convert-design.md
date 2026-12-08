@@ -36,14 +36,14 @@ Ablauf wie bei Audio: Dateien wählen, Zielformat wählen, ausdrücklich starten
 
 | Grenze | Wert | Begründung |
 | --- | --- | --- |
-| `VIDEO_MAX_INPUT_BYTES` | 524.288.000 (500 MiB) | typische Handyvideos bis einige Minuten 4K |
+| `VIDEO_MAX_INPUT_BYTES` | 104.857.600 (100 MiB) | kurze Handyvideos; passt zu Audio und Cloudflare Free |
 | `VIDEO_MAX_DURATION_SECONDS` | 1800 (30 min) | wie Audio |
 | `VIDEO_MAX_EDGE` | 4096 px | „bis 4K“; größere Videos werden abgelehnt (`dimensions-too-large`), nicht verkleinert |
 | `VIDEO_MAX_OUTPUT_BYTES` | 1.073.741.824 (1 GiB) | 30 min WAV Stereo 48 kHz ≈ 330 MB; MP4-Neukodierung CRF 23 bleibt meist unter der Eingabe |
 | `VIDEO_TIMEOUT_SECONDS` | 600 | Neukodierung mit 2 Threads |
 | `VIDEO_MEMORY_BYTES` | 2.147.483.648 (2 GiB) | RLIMIT_AS je Prozess; libx264 reserviert bei 4K mehr Adressraum als die 1 GiB der Parser |
 
-`nginx` (`infra/nginx.conf`) erlaubt Uploads bis 501 MiB. `MaxUploadInputBytes` steigt damit auf 500 MiB; das Speicherbudget (5 GB) bleibt.
+Video bleibt bei 100 MiB wie Audio, damit `nginx` (`infra/nginx.conf`, 101 MiB) und `MaxUploadInputBytes` unverändert bleiben und Uploads unter der 100-MB-Grenze von Cloudflare Free liegen.
 
 ## Sandbox und ffmpeg
 
