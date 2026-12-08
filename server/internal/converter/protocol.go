@@ -61,24 +61,29 @@ var ErrInvalidRequest = errors.New("converter: ungültige Anfrage")
 
 // Limits sind die Verarbeitungsgrenzen (Vertrag §6) für den Kindprozess.
 type Limits struct {
-	MarkdownMaxInputBytes   int64 `json:"markdownMaxInputBytes"`
-	MarkdownMaxOutputBytes  int64 `json:"markdownMaxOutputBytes"`
-	MarkdownMaxPages        int64 `json:"markdownMaxPages"`
-	ImagePdfMaxImages       int64 `json:"imagePdfMaxImages"`
-	ImagePdfMaxInputBytes   int64 `json:"imagePdfMaxInputBytes"`
-	PdfRenderMaxPages       int64 `json:"pdfRenderMaxPages"`
-	ImageMaxInputBytes      int64 `json:"imageMaxInputBytes"`
-	ImageMaxPixels          int64 `json:"imageMaxPixels"`
-	ImageMaxEdge            int64 `json:"imageMaxEdge"`
-	ImageMaxOutputBytes     int64 `json:"imageMaxOutputBytes"`
-	PdfMaxInputBytes        int64 `json:"pdfMaxInputBytes"`
-	PdfMaxResultsTotalBytes int64 `json:"pdfMaxResultsTotalBytes"`
-	PdfImageMaxPixels       int64 `json:"pdfImageMaxPixels"`
-	AudioMaxInputBytes      int64 `json:"audioMaxInputBytes"`
-	AudioMaxDurationSeconds int64 `json:"audioMaxDurationSeconds"`
-	AudioMaxChannels        int64 `json:"audioMaxChannels"`
-	AudioMaxSampleRate      int64 `json:"audioMaxSampleRate"`
-	AudioMaxOutputBytes     int64 `json:"audioMaxOutputBytes"`
+	MarkdownMaxInputBytes           int64 `json:"markdownMaxInputBytes"`
+	MarkdownMaxOutputBytes          int64 `json:"markdownMaxOutputBytes"`
+	MarkdownMaxPages                int64 `json:"markdownMaxPages"`
+	ImagePdfMaxImages               int64 `json:"imagePdfMaxImages"`
+	ImagePdfMaxInputBytes           int64 `json:"imagePdfMaxInputBytes"`
+	PdfRenderMaxPages               int64 `json:"pdfRenderMaxPages"`
+	SpreadsheetMaxInputBytes        int64 `json:"spreadsheetMaxInputBytes"`
+	SpreadsheetMaxUncompressedBytes int64 `json:"spreadsheetMaxUncompressedBytes"`
+	SpreadsheetMaxCells             int64 `json:"spreadsheetMaxCells"`
+	SpreadsheetMaxSheets            int64 `json:"spreadsheetMaxSheets"`
+	SpreadsheetMaxOutputBytes       int64 `json:"spreadsheetMaxOutputBytes"`
+	ImageMaxInputBytes              int64 `json:"imageMaxInputBytes"`
+	ImageMaxPixels                  int64 `json:"imageMaxPixels"`
+	ImageMaxEdge                    int64 `json:"imageMaxEdge"`
+	ImageMaxOutputBytes             int64 `json:"imageMaxOutputBytes"`
+	PdfMaxInputBytes                int64 `json:"pdfMaxInputBytes"`
+	PdfMaxResultsTotalBytes         int64 `json:"pdfMaxResultsTotalBytes"`
+	PdfImageMaxPixels               int64 `json:"pdfImageMaxPixels"`
+	AudioMaxInputBytes              int64 `json:"audioMaxInputBytes"`
+	AudioMaxDurationSeconds         int64 `json:"audioMaxDurationSeconds"`
+	AudioMaxChannels                int64 `json:"audioMaxChannels"`
+	AudioMaxSampleRate              int64 `json:"audioMaxSampleRate"`
+	AudioMaxOutputBytes             int64 `json:"audioMaxOutputBytes"`
 }
 
 // DefaultLimits entspricht den Startwerten aus Vertrag §6.
@@ -86,7 +91,9 @@ func DefaultLimits() Limits {
 	return Limits{
 		MarkdownMaxInputBytes: 2_097_152, MarkdownMaxOutputBytes: 20_971_520, MarkdownMaxPages: 300,
 		ImagePdfMaxImages: 30, ImagePdfMaxInputBytes: 104_857_600,
-		PdfRenderMaxPages:       100,
+		PdfRenderMaxPages:        100,
+		SpreadsheetMaxInputBytes: 20_971_520, SpreadsheetMaxUncompressedBytes: 209_715_200,
+		SpreadsheetMaxCells: 1_000_000, SpreadsheetMaxSheets: 100, SpreadsheetMaxOutputBytes: 104_857_600,
 		ImageMaxInputBytes:      52_428_800,
 		ImageMaxPixels:          40_000_000,
 		ImageMaxEdge:            16_384,
@@ -107,6 +114,8 @@ func (l Limits) valid() bool {
 		l.MarkdownMaxInputBytes, l.MarkdownMaxOutputBytes, l.MarkdownMaxPages,
 		l.ImagePdfMaxImages, l.ImagePdfMaxInputBytes,
 		l.PdfRenderMaxPages,
+		l.SpreadsheetMaxInputBytes, l.SpreadsheetMaxUncompressedBytes, l.SpreadsheetMaxCells,
+		l.SpreadsheetMaxSheets, l.SpreadsheetMaxOutputBytes,
 		l.ImageMaxInputBytes, l.ImageMaxPixels, l.ImageMaxEdge, l.ImageMaxOutputBytes,
 		l.PdfMaxInputBytes, l.PdfMaxResultsTotalBytes, l.PdfImageMaxPixels,
 		l.AudioMaxInputBytes, l.AudioMaxDurationSeconds, l.AudioMaxChannels,
