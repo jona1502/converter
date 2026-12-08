@@ -33,6 +33,7 @@ type Limits struct {
 	ImageMaxInputBytes    int64         // 52_428_800
 	PDFMaxInputBytes      int64         // 100_000_000
 	AudioMaxInputBytes    int64         // 104_857_600
+	VideoMaxInputBytes    int64         // 104_857_600 (0 = kein Video)
 	StorageBudgetBytes    int64         // 5_000_000_000
 	SessionMaxActiveJobs  int           // 3
 	GlobalMaxActiveJobs   int           // 50
@@ -41,10 +42,10 @@ type Limits struct {
 	JobMaxAttempts        int           // 3
 }
 
-// MaxUploadInputBytes = max(Bild, PDF, Audio, Markdown); so viel reserviert jede
+// MaxUploadInputBytes = max(Bild, PDF, Audio, Markdown, Video); so viel reserviert jede
 // Annahme, weil das Werkzeug erst nach dem Lesen der Optionen feststeht.
 func (l Limits) MaxUploadInputBytes() int64 {
-	return max(l.ImageMaxInputBytes, l.PDFMaxInputBytes, l.AudioMaxInputBytes, l.MarkdownMaxInputBytes)
+	return max(l.ImageMaxInputBytes, l.PDFMaxInputBytes, l.AudioMaxInputBytes, l.MarkdownMaxInputBytes, l.VideoMaxInputBytes)
 }
 
 func (l Limits) validate() error {
@@ -252,6 +253,10 @@ func (u Upload) resultRows(originalName string) ([]resultRow, error) {
 	if u.Tool == "pdf-to-image" {
 		return u.pdfImageRow(originalName)
 	}
+	if u.Tool == "excel-csv" {
+		row, err := excelCsvRow(originalName, u.Options)
+		return []resultRow{row}, err
+	}
 	if u.Tool == "markdown-pdf" {
 		return []resultRow{{ordinal: 0, mime: PDFMIME, name: CleanBase(originalName, PDFFallbackBase) + ".pdf"}}, nil
 	}
@@ -268,6 +273,9 @@ func (u Upload) resultRows(originalName string) ([]resultRow, error) {
 				name: PDFDownloadName(originalName, level)})
 		}
 		return rows, nil
+	}
+	if u.Tool == "video-convert" {
+		return u.videoRow(originalName)
 	}
 	if u.Tool == "audio-convert" {
 		mime, ok := AudioMIME[u.OutputFormat]
@@ -320,6 +328,8 @@ func (s *Service) Finalize(ctx context.Context, sessionID [16]byte, r Reservatio
 	switch {
 	case u.InputFormat == "pdf" || u.InputFormat == "markdown":
 		fallback = PDFFallbackBase
+	case u.Tool == "video-convert":
+		fallback = VideoFallbackBase
 	case u.Tool == "audio-convert":
 		fallback = AudioFallbackBase
 	case u.Tool == "image-pdf":

@@ -17,6 +17,8 @@ import { audioAcceptAttribute, AUDIO_FORMAT_INFO, type AudioFormat } from '../..
 import { DEFAULT_ICO_SIZES, type ImageFormat } from '../../lib/image';
 import { formatBytes } from '../../lib/format';
 import { MARKDOWN_ACCEPT } from '../../lib/markdown';
+import { videoAcceptAttribute } from '../../lib/video';
+import { EXCEL_CSV_ACCEPT } from '../../lib/excel-csv';
 import { DropZone } from '../tools/DropZone';
 import { acceptAttribute, formatLabel, INPUT_FORMATS, OUTPUT_FORMATS } from '../tools/formats';
 import { imageErrorMessage } from '../tools/errorMessages';
@@ -36,11 +38,13 @@ const TOOL_COMPONENTS: Readonly<Record<string, ToolComponent>> = {
   'markdown-pdf': lazy(() => import('../tools/MarkdownConverter')),
   'pdf-zusammenfuehren': lazy(() => import('../tools/PdfMerger')),
   'pdf-zu-bild': lazy(() => import('../tools/PdfImageConverter')),
+  'video-konvertieren': lazy(() => import('../tools/VideoConverter')),
+  'excel-csv': lazy(() => import('../tools/ExcelCsvConverter')),
 };
 
-/** Textlinks in der Reihenfolge Bilder, PDF, Audio. */
+/** Textlinks in der Reihenfolge Bilder, PDF, Audio, Daten. */
 const LINKED_TOOLS = availableToolsByCategory.flatMap((group) => group.tools);
-const ACCEPT = [acceptAttribute(INPUT_FORMATS), '.pdf,application/pdf', audioAcceptAttribute(), MARKDOWN_ACCEPT].join(',');
+const ACCEPT = [acceptAttribute(INPUT_FORMATS), '.pdf,application/pdf', audioAcceptAttribute(), videoAcceptAttribute(), MARKDOWN_ACCEPT, EXCEL_CSV_ACCEPT].join(',');
 interface QueueRow {
   readonly id: string;
   readonly file: File;
@@ -185,7 +189,7 @@ export default function QuickStart() {
             <p className="page-lead mx-auto">Legen Sie Dateien ab und wählen Sie direkt die Ausgabe. Hochgeladen wird erst nach „Konvertieren“.</p>
           </div>
           <DropZone variant={rows.length ? 'default' : 'hero'} accept={ACCEPT} disabled={!hydrated || running} buttonRef={pickRef} buttonLabel={rows.length ? 'Weitere Dateien hinzufügen' : 'Dateien auswählen'} onFiles={addFiles} title="Dateien hierher ziehen">
-            <p>Bilder, PDF, Audio und Markdown (.md, .markdown, UTF-8). Die Erkennung läuft in Ihrem Browser; hochgeladen wird erst, wenn Sie ausdrücklich starten. Höchstens {Math.min(image.limits.maxFiles, audio.limits.maxFiles)} Dateien; Bilder bis {formatBytes(image.limits.maxFileBytes)}, Audio bis {formatBytes(audio.limits.maxFileBytes)}, Markdown bis 2 MB.</p>
+            <p>Bilder, PDF, Audio, Video, Markdown (.md, .markdown, UTF-8) und Excel (.xlsx, .xlsm). Die Erkennung läuft in Ihrem Browser; hochgeladen wird erst, wenn Sie ausdrücklich starten. Höchstens {Math.min(image.limits.maxFiles, audio.limits.maxFiles)} Dateien; Bilder bis {formatBytes(image.limits.maxFileBytes)}, Audio bis {formatBytes(audio.limits.maxFileBytes)}, Markdown bis 2 MB, Excel bis 20 MB.</p>
           </DropZone>
           {rows.length > 0 && <section aria-label="Ausgewählte Dateien" className="flex min-w-0 flex-col gap-4">
             <h2 className="text-lg font-semibold">Dateien und Ausgabe</h2>
@@ -197,13 +201,13 @@ export default function QuickStart() {
                 const input = row.kind === 'image' && image.entries.find(entry => entry.file === row.file)?.probe?.format;
                 const audioInput = row.kind === 'audio' && audio.entries.find(entry => entry.file === row.file)?.inputFormat;
                 const imageError = entry?.error === 'file-too-large' ? `Die Datei ist zu groß. Erlaubt sind höchstens ${formatBytes(image.limits.maxFileBytes)} pro Bild.` : entry?.error === 'dimensions-too-large' ? `Das Bild überschreitet die erlaubten ${image.limits.maxEdge} Pixel je Kante oder ${image.limits.maxPixels} Pixel insgesamt.` : entry?.error ? imageErrorMessage(entry.error) : undefined;
-                const message = row.message ?? entry?.serverError ?? imageError ?? (row.kind === null ? 'Dateityp nicht erkannt oder nicht unterstützt. Unterstützt werden Bilder, PDF, Audio (MP3, WAV, FLAC, OGG) und Markdown (.md, .markdown in UTF-8).' : row.kind === 'pdf' ? 'PDF: Komprimierung im zusätzlichen Werkzeug verfügbar.' : row.kind === 'markdown' ? 'Markdown: PDF-Erstellung im zusätzlichen Werkzeug verfügbar.' : undefined);
+                const message = row.message ?? entry?.serverError ?? imageError ?? (row.kind === null ? 'Dateityp nicht erkannt oder nicht unterstützt. Unterstützt werden Bilder, PDF, Audio (MP3, WAV, FLAC, OGG), Video (MP4, MOV, M4V, WebM, MKV), Markdown (.md, .markdown in UTF-8) und Excel (.xlsx, .xlsm).' : row.kind === 'pdf' ? 'PDF: Komprimierung im zusätzlichen Werkzeug verfügbar.' : row.kind === 'video' ? 'Video: Umwandlung in MP4, MP3 oder WAV im zusätzlichen Werkzeug verfügbar.' : row.kind === 'markdown' ? 'Markdown: PDF-Erstellung im zusätzlichen Werkzeug verfügbar.' : row.kind === 'spreadsheet' ? 'Excel: CSV-Erstellung im zusätzlichen Werkzeug verfügbar.' : undefined);
                 const unsupported = row.kind === 'image' ? image.support.status === 'unsupported' || (image.support.status === 'ready' && !imageFormats.length) : row.kind === 'audio' && audio.support.status === 'unsupported';
                 return <li key={row.id} data-status={status} className="file-row flex min-w-0 flex-col gap-3 rounded-lg border border-border p-4 text-left sm:flex-row sm:flex-wrap sm:items-start">
                   <div className="min-w-0 flex-1">
                     <p className="break-all font-semibold">{row.file.name}</p>
                     <p className="text-sm text-muted">{formatBytes(row.file.size)} · {row.kind ? kindLabel(row.kind) : 'Datei'}{input ? ` · ${formatLabel(input)}` : audioInput ? ` · ${AUDIO_FORMAT_INFO[audioInput].label}` : ''}</p>
-                    <p role="status" className="text-sm">{row.kind === 'pdf' ? 'PDF erkannt' : row.kind === 'markdown' ? 'Markdown erkannt' : STATUS[status]}</p>
+                    <p role="status" className="text-sm">{row.kind === 'pdf' ? 'PDF erkannt' : row.kind === 'video' ? 'Video erkannt' : row.kind === 'markdown' ? 'Markdown erkannt' : row.kind === 'spreadsheet' ? 'Excel-Arbeitsmappe erkannt' : STATUS[status]}</p>
                     {row.note && !message && <p className="hint break-words">{row.note}</p>}
                     {message && <p className="hint break-words">{message}</p>}
                     {unsupported && <p className="hint">Die Konvertierung ist derzeit nicht verfügbar. Bitte laden Sie die Seite später erneut.</p>}
@@ -220,7 +224,9 @@ export default function QuickStart() {
                   {row.kind === 'pdf' && !row.message && <button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('pdf-komprimieren', row.file)}>PDF komprimieren</button>}
                   {row.kind === 'pdf' && !row.message && rows.filter(other => other.kind === 'pdf' && !other.message).length > 1 && <button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('pdf-zusammenfuehren', row.file, rows.filter(other => other.kind === 'pdf' && !other.message).map(other => other.file))}>PDFs zusammenführen</button>}
                   {row.kind === 'pdf' && !row.message && <button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('pdf-zu-bild', row.file)}>PDF zu Bild</button>}
+                  {row.kind === 'video' && !row.message && <button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('video-konvertieren', row.file, rows.filter(other => other.kind === 'video' && !other.message).map(other => other.file))}>Video konvertieren</button>}
                   {row.kind === 'markdown' && !row.message && <button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('markdown-pdf', row.file)}>PDF erstellen</button>}
+                  {row.kind === 'spreadsheet' && !row.message && <button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('excel-csv', row.file)}>CSV erstellen</button>}
                 </li>;
               })}
             </ul>

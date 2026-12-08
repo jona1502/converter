@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Laufzeitimage des privaten Konverters (Pillow/pikepdf/soundfile) für den Go-Worker.
+# Laufzeitimage des privaten Konverters (Pillow/pikepdf/soundfile/openpyxl, ffmpeg) für den Go-Worker.
 #   docker build -t mi-converter-converter:local converter
 # Tests im Linux-Container (inklusive Sandboxproben):
 #   docker build --target test -t mi-converter-converter-test:local converter
@@ -53,6 +53,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN groupadd --system --gid 10001 converter \
     && useradd --system --uid 10001 --gid 10001 --no-create-home \
        --home-dir /nonexistent --shell /usr/sbin/nologin converter
+# ffmpeg/ffprobe für video-convert; Tests laufen sonst nur mit Skip.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=build-test /opt/venv /opt/venv
 WORKDIR /app
 COPY pyproject.toml ./
@@ -69,6 +73,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN groupadd --system --gid 10001 converter \
     && useradd --system --uid 10001 --gid 10001 --no-create-home \
        --home-dir /nonexistent --shell /usr/sbin/nologin converter
+# ffmpeg/ffprobe (Debian trixie: libx264, libmp3lame, AAC) für video-convert.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/* \
+    && ffmpeg -hide_banner -loglevel error -encoders > /tmp/encoders \
+    && grep -q ' libx264 ' /tmp/encoders && grep -q ' libmp3lame ' /tmp/encoders \
+    && grep -q ' aac ' /tmp/encoders && rm /tmp/encoders
 COPY --from=build /opt/venv /opt/venv
 # Paket root-eigen in site-packages: `python -I -m converter.cli` braucht
 # weder Arbeitsverzeichnis noch PYTHONPATH (Go übergibt kaum Umgebung).
@@ -77,7 +88,8 @@ RUN chmod -R a-x,u=rwX,go=rX /opt/venv/lib/python3.13/site-packages/converter \
     && python -m compileall -q /opt/venv/lib/python3.13/site-packages/converter \
     && python -I -c "import converter.cli" \
     && python -I -c "import soundfile as sf; assert {'MP3','WAV','FLAC','OGG'} <= set(sf.available_formats()), sf.__libsndfile_version__" \
-    && python -I -c "import pypdfium2 as p; print(p.version.PYPDFIUM_INFO, p.version.PDFIUM_INFO)"
+    && python -I -c "import pypdfium2 as p; print(p.version.PYPDFIUM_INFO, p.version.PDFIUM_INFO)" \
+    && python -I -c "import openpyxl, openpyxl.xml as x; assert x.DEFUSEDXML, 'defusedxml fehlt'; print('openpyxl', openpyxl.__version__)"
 USER 10001:10001
 WORKDIR /
 # Bewusst kein ENTRYPOINT/Server: der Go-Worker (G10) startet

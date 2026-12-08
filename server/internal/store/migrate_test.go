@@ -79,8 +79,8 @@ func currentSchema(t *testing.T) string {
 			t.Fatalf("Referenzzeile fehlt: %s", line)
 		}
 	}
-	ref = strings.Replace(ref, alembicToolCheck+"\n", strings.Replace(audioToolCheck, "'audio-convert'::text", "'audio-convert'::text, 'markdown-pdf'::text, 'pdf-rotate'::text, 'pdf-split'::text, 'pdf-merge'::text, 'image-pdf'::text, 'pdf-to-image'::text", 1)+"\n", 1)
-	return strings.Replace(ref, alembicFormatCheck+"\n", strings.Replace(audioFormatCheck, "'ogg'::text", "'ogg'::text, 'markdown'::text, 'zip'::text", 1)+"\n", 1)
+	ref = strings.Replace(ref, alembicToolCheck+"\n", strings.Replace(audioToolCheck, "'audio-convert'::text", "'audio-convert'::text, 'markdown-pdf'::text, 'pdf-rotate'::text, 'pdf-split'::text, 'pdf-merge'::text, 'image-pdf'::text, 'pdf-to-image'::text, 'video-convert'::text, 'excel-csv'::text", 1)+"\n", 1)
+	return strings.Replace(ref, alembicFormatCheck+"\n", strings.Replace(audioFormatCheck, "'ogg'::text", "'ogg'::text, 'markdown'::text, 'zip'::text, 'mp4'::text, 'mov'::text, 'm4v'::text, 'webm'::text, 'mkv'::text, 'xlsx'::text, 'xlsm'::text", 1)+"\n", 1)
 }
 
 // migrationsUpTo liefert die eingebetteten Migrationen mit Version <= n.
@@ -230,7 +230,7 @@ func TestLoadMigrations(t *testing.T) {
 	for _, m := range all {
 		got = append(got, m.Name)
 	}
-	want := []string{"initial_schema", "download_lease", "stale_attempts", "audio", "markdown", "pdf_rotate", "pdf_split", "pdf_merge", "image_pdf", "pdf_to_image"}
+	want := []string{"initial_schema", "download_lease", "stale_attempts", "audio", "markdown", "pdf_rotate", "pdf_split", "pdf_merge", "image_pdf", "pdf_to_image", "video_convert", "excel_csv"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("Migrationen = %v", got)
 	}
@@ -309,7 +309,7 @@ func TestMigration0004AllowsAudioJobs(t *testing.T) {
 			t.Fatalf("%s: %v", format, err)
 		}
 	}
-	for _, bad := range [][2]string{{"audio-convert", "m4a"}, {"video-convert", "mp3"}} {
+	for _, bad := range [][2]string{{"audio-convert", "m4a"}, {"video-trim", "mp3"}} {
 		if err := insert(bad[0], bad[1]); err == nil {
 			t.Fatalf("%v zugelassen", bad)
 		}
@@ -538,7 +538,7 @@ func TestMigration0005PreservesJobsAndAddsMarkdown(t *testing.T) {
 	if err := insert("pdf-compress", "pdf"); err != nil {
 		t.Fatal(err)
 	}
-	if err := insert("video-convert", "markdown"); err == nil {
+	if err := insert("video-trim", "markdown"); err == nil {
 		t.Fatal("unknown tool accepted")
 	}
 	if err := insert("markdown-pdf", "html"); err == nil {
@@ -620,4 +620,49 @@ func TestMigration0009PreservesJobsAndAddsImagePdfAndZip(t *testing.T) {
 
 func TestMigration0010PreservesJobsAndAddsPdfToImage(t *testing.T) {
 	assertToolMigration(t, 10, "pdf-to-image", "pdf", append([][2]string{{"pdf-rotate", "pdf"}, {"pdf-split", "pdf"}, {"pdf-merge", "pdf"}, {"image-pdf", "zip"}}, keptTools...))
+}
+
+func TestMigration0011PreservesJobsAndAddsVideoConvert(t *testing.T) {
+	assertToolMigration(t, 11, "video-convert", "mov", append([][2]string{{"pdf-rotate", "pdf"}, {"pdf-split", "pdf"}, {"pdf-merge", "pdf"}, {"image-pdf", "zip"}, {"pdf-to-image", "pdf"}}, keptTools...))
+	// Die neuen Eingabeformate kommen hinzu; unbekannte bleiben verboten.
+	ctx := testContext(t)
+	pool, _ := testdb.NewPool(t)
+	if _, err := store.Migrate(ctx, pool, migrationsUpTo(t, 11)); err != nil {
+		t.Fatal(err)
+	}
+	seedJobs(t, ctx, pool)
+	insert := func(format string) error {
+		_, err := pool.Exec(ctx, `INSERT INTO jobs (id,session_id,tool,state,options,input_name,input_size,input_format,input_sha256,input_storage_key,max_attempts,expires_at) VALUES (gen_random_uuid(),$1,'video-convert','queued','{}','test',1,$2,decode(repeat('ef',32),'hex'),'jobs/x/input',3,now()+interval '1 hour')`, sessionID, format)
+		return err
+	}
+	for _, format := range []string{"mp4", "mov", "m4v", "webm", "mkv", "mp3", "zip"} {
+		if err := insert(format); err != nil {
+			t.Fatalf("input_format %s: %v", format, err)
+		}
+	}
+	if err := insert("avi"); err == nil {
+		t.Fatal("unknown format accepted")
+	}
+}
+
+// 0012 erweitert Werkzeug- und Formatliste um excel-csv mit xlsx/xlsm.
+func TestMigration0012PreservesJobsAndAddsExcelCsv(t *testing.T) {
+	keep := append([][2]string{{"pdf-rotate", "pdf"}, {"pdf-split", "pdf"}, {"pdf-merge", "pdf"}, {"image-pdf", "zip"}, {"pdf-to-image", "pdf"}, {"video-convert", "mov"}}, keptTools...)
+	assertToolMigration(t, 12, "excel-csv", "xlsx", keep)
+	ctx := testContext(t)
+	pool, _ := testdb.NewPool(t)
+	if _, err := store.Migrate(ctx, pool, migrations.FS); err != nil {
+		t.Fatal(err)
+	}
+	seedJobs(t, ctx, pool)
+	insert := func(tool, format string) error {
+		_, err := pool.Exec(ctx, `INSERT INTO jobs (id,session_id,tool,state,options,input_name,input_size,input_format,input_sha256,input_storage_key,max_attempts,expires_at) VALUES (gen_random_uuid(),$1,$2,'queued','{}','test',1,$3,decode(repeat('ab',32),'hex'),'jobs/x/input',3,now()+interval '1 hour')`, sessionID, tool, format)
+		return err
+	}
+	if err := insert("excel-csv", "xlsm"); err != nil {
+		t.Fatal(err)
+	}
+	if err := insert("excel-csv", "xls"); err == nil {
+		t.Fatal("xls akzeptiert")
+	}
 }

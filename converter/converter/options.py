@@ -1,4 +1,4 @@
-"""Auftragsoptionen (Vertrag §4 „Optionen Bild“ / „Optionen PDF“ / „Optionen Audio“).
+"""Auftragsoptionen (Vertrag §4 „Optionen Bild“ / „PDF“ / „Audio“ / „Video“).
 
 Gleiche Regeln wie ``backend/app/schemas/options.py``, aber als kleine
 dataclasses ohne pydantic: unbekannte Felder, falsche Typen, nicht endliche
@@ -46,6 +46,15 @@ PDF_IMAGE_FORMATS: Final = ("png", "jpeg", "webp")
 PDF_IMAGE_MIN_DPI: Final = 72
 PDF_IMAGE_MAX_DPI: Final = 300
 DEFAULT_PDF_IMAGE_DPI: Final = 150
+VIDEO_TOOL: Final = "video-convert"
+VIDEO_FORMATS: Final = ("mp4", "mp3", "wav")
+# Nur bei MP3 wirkt quality (LAME-VBR-Stufe); MP4 kodiert mit fester CRF.
+VIDEO_QUALITY_FORMATS: Final = ("mp3",)
+VIDEO_AUDIO_FORMATS: Final = ("mp3", "wav")
+EXCEL_CSV_TOOL: Final = "excel-csv"
+EXCEL_CSV_SHEETS: Final = ("first", "all")
+EXCEL_CSV_DELIMITERS: Final = (";", ",")
+EXCEL_CSV_ENCODINGS: Final = ("utf-8-sig", "utf-8")
 # 0,8 entspricht etwa LAME V2 bzw. Vorbis q8: transparent, aber kleiner als WAV.
 DEFAULT_AUDIO_QUALITY: Final = 0.8
 DEFAULT_QUALITY: Final = 0.85
@@ -162,6 +171,31 @@ class PdfImageOptions:
     tool: str = PDF_IMAGE_TOOL
 
 
+@dataclass(frozen=True, slots=True)
+class ExcelCsvOptions:
+    """``first``: erstes Arbeitsblatt als CSV; ``all``: ZIP mit einer CSV je Blatt."""
+
+    sheets: str = "first"
+    delimiter: str = ";"
+    encoding: str = "utf-8-sig"
+    tool: str = EXCEL_CSV_TOOL
+
+    @property
+    def archive(self) -> bool:
+        return self.sheets == "all"
+
+
+@dataclass(frozen=True, slots=True)
+class VideoOptions:
+    format: str
+    quality: float = DEFAULT_AUDIO_QUALITY
+    tool: str = VIDEO_TOOL
+
+    @property
+    def audio_only(self) -> bool:
+        return self.format in VIDEO_AUDIO_FORMATS
+
+
 JobOptions = (
     ImageOptions
     | PdfOptions
@@ -172,6 +206,8 @@ JobOptions = (
     | PdfMergeOptions
     | ImagePdfOptions
     | PdfImageOptions
+    | VideoOptions
+    | ExcelCsvOptions
 )
 
 
@@ -409,6 +445,37 @@ def _pdf_image(value: dict[str, object]) -> PdfImageOptions:
     return PdfImageOptions(format=output, dpi=dpi, pages=pages, quality=quality)
 
 
+def _excel_csv(value: dict[str, object]) -> ExcelCsvOptions:
+    raw = v.obj(
+        value,
+        required=("tool",),
+        optional=("sheets", "delimiter", "encoding"),
+        code=CODE,
+        where="options",
+    )
+    return ExcelCsvOptions(
+        sheets=_choice(raw, "sheets", EXCEL_CSV_SHEETS, "first"),
+        delimiter=_choice(raw, "delimiter", EXCEL_CSV_DELIMITERS, ";"),
+        encoding=_choice(raw, "encoding", EXCEL_CSV_ENCODINGS, "utf-8-sig"),
+    )
+
+
+def _video(value: dict[str, object]) -> VideoOptions:
+    raw = v.obj(
+        value, required=("tool", "format"), optional=("quality",), code=CODE, where="options"
+    )
+    output = raw["format"]
+    if type(output) is not str or output not in VIDEO_FORMATS:
+        raise v.fail(CODE, "format: unknown")
+    quality = DEFAULT_AUDIO_QUALITY
+    if "quality" in raw:
+        # Wie bei Audio: bei MP4/WAV zulässig, aber ohne Wirkung.
+        quality = v.number(raw["quality"], code=CODE, where="quality")
+        if not 0 <= quality <= 1:
+            raise v.fail(CODE, "quality: out of range")
+    return VideoOptions(format=output, quality=quality)
+
+
 def parse_options(value: object) -> JobOptions:
     """Prüft dekodiertes Options-JSON; Fehler: ``ProtocolError("invalid-options")``."""
     if type(value) is not dict:
@@ -432,4 +499,8 @@ def parse_options(value: object) -> JobOptions:
         return _image_pdf(value)
     if tool == PDF_IMAGE_TOOL:
         return _pdf_image(value)
+    if tool == VIDEO_TOOL:
+        return _video(value)
+    if tool == EXCEL_CSV_TOOL:
+        return _excel_csv(value)
     raise v.fail(CODE, "tool: unknown")

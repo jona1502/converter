@@ -59,7 +59,7 @@ func (s sessions) CreateSession(ctx context.Context, h auth.TokenHash) (auth.Sto
 }
 
 func New(cfg *config.Config, pool *pgxpool.Pool, files *storage.Local, limiter *ratelimit.Limiter) (*API, error) {
-	service, err := jobs.New(pool, files, jobs.Limits{ImageMaxInputBytes: cfg.ImageMaxInputBytes, PDFMaxInputBytes: cfg.PdfMaxInputBytes, AudioMaxInputBytes: cfg.AudioMaxInputBytes, MarkdownMaxInputBytes: cfg.MarkdownMaxInputBytes, StorageBudgetBytes: cfg.StorageBudgetBytes, SessionMaxActiveJobs: cfg.SessionMaxActiveJobs, GlobalMaxActiveJobs: cfg.GlobalMaxActiveJobs, UploadMax: cfg.UploadMax, JobTTL: cfg.JobTTL, JobMaxAttempts: cfg.JobMaxAttempts})
+	service, err := jobs.New(pool, files, jobs.Limits{ImageMaxInputBytes: cfg.ImageMaxInputBytes, PDFMaxInputBytes: cfg.PdfMaxInputBytes, AudioMaxInputBytes: cfg.AudioMaxInputBytes, MarkdownMaxInputBytes: cfg.MarkdownMaxInputBytes, VideoMaxInputBytes: cfg.VideoMaxInputBytes, StorageBudgetBytes: cfg.StorageBudgetBytes, SessionMaxActiveJobs: cfg.SessionMaxActiveJobs, GlobalMaxActiveJobs: cfg.GlobalMaxActiveJobs, UploadMax: cfg.UploadMax, JobTTL: cfg.JobTTL, JobMaxAttempts: cfg.JobMaxAttempts})
 	if err != nil {
 		return nil, err
 	}
@@ -348,6 +348,14 @@ func (a *API) capabilities(w http.ResponseWriter, r *http.Request) error {
 	if !report.PdfImage.Available {
 		out.Tools = slices.DeleteFunc(out.Tools, func(tool apitypes.Tool) bool { return tool == apitypes.ToolPDFToImage })
 	}
+	out.Video = a.videoCapabilities(report)
+	if !out.Video.Available {
+		out.Tools = slices.DeleteFunc(out.Tools, func(tool apitypes.Tool) bool { return tool == apitypes.ToolVideoConvert })
+	}
+	out.Spreadsheet = a.spreadsheetCapabilities(report)
+	if !out.Spreadsheet.Available {
+		out.Tools = slices.DeleteFunc(out.Tools, func(tool apitypes.Tool) bool { return tool == apitypes.ToolExcelCSV })
+	}
 	audioIn, audioOut := report.AudioFormats()
 	for _, f := range audioIn {
 		out.Audio.InputFormats = append(out.Audio.InputFormats, apitypes.AudioFormat(f))
@@ -476,6 +484,16 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 			return httpapi.NewError(503, apitypes.CodeServiceUnavailable, "PDF-zu-Bild-Verarbeitung ist nicht verfügbar.")
 		}
 	}
+	if opts.tool == "video-convert" {
+		if err := a.requireVideo(); err != nil {
+			return err
+		}
+	}
+	if opts.tool == "excel-csv" {
+		if err := a.requireSpreadsheet(); err != nil {
+			return err
+		}
+	}
 	part, err = multipart.NextPart()
 	if err != nil {
 		return httpapi.NewError(422, apitypes.CodeMissingFile, "Genau eine Datei erwartet.")
@@ -502,6 +520,10 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		limit = a.cfg.PdfMaxInputBytes
 	case "audio-convert":
 		limit = a.cfg.AudioMaxInputBytes
+	case "video-convert":
+		limit = a.cfg.VideoMaxInputBytes
+	case "excel-csv":
+		limit = a.cfg.SpreadsheetMaxInputBytes
 	}
 	hash := sha256.New()
 	var sink io.Writer = hash
@@ -573,6 +595,10 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 				return err
 			}
 			format = "zip"
+		case "excel-csv":
+			if format, err = a.checkWorkbookUpload(file, size, originalName); err != nil {
+				return err
+			}
 		case "pdf-compress", "pdf-rotate", "pdf-split", "pdf-to-image":
 			if !jobs.IsPDF(head) {
 				return httpapi.NewError(415, apitypes.CodeNotPDF, "Keine erkennbare PDF.")
@@ -582,6 +608,12 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 			format = jobs.DetectAudioFormat(head)
 			if format == "" {
 				return httpapi.NewError(415, apitypes.CodeUnsupportedType, "Audioformat nicht unterstützt.")
+			}
+		case "video-convert":
+			// Spuren, Codecs, Dauer und Abmessungen prüft der Worker (ffprobe).
+			format = jobs.DetectVideoFormat(head)
+			if format == "" {
+				return httpapi.NewError(415, apitypes.CodeUnsupportedType, "Videoformat nicht unterstützt.")
 			}
 		default:
 			format = jobs.DetectImageFormat(head)
@@ -604,7 +636,11 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 			if _, ok := jobs.AudioMIME[output]; !ok {
 				return invalidOptions()
 			}
-		} else if opts.tool != "pdf-compress" && opts.tool != "markdown-pdf" && opts.tool != "pdf-to-image" && opts.tool != "pdf-rotate" && opts.tool != "pdf-split" && opts.tool != "image-pdf" {
+		} else if opts.tool == "video-convert" {
+			if _, ok := jobs.VideoMIME[output]; !ok {
+				return invalidOptions()
+			}
+		} else if opts.tool != "pdf-compress" && opts.tool != "markdown-pdf" && opts.tool != "pdf-to-image" && opts.tool != "pdf-rotate" && opts.tool != "pdf-split" && opts.tool != "image-pdf" && opts.tool != "excel-csv" {
 			if _, ok := jobs.OutputMIME[output]; !ok {
 				return httpapi.NewError(422, apitypes.CodeOriginalFormatUnsupported, "Originalformat nicht erzeugbar.")
 			}

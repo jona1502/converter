@@ -64,6 +64,12 @@ func TestDefaultsMatchContractLimits(t *testing.T) {
 		{"AudioMaxSampleRate", c.AudioMaxSampleRate, int64(192_000)},
 		{"AudioMaxOutputBytes", c.AudioMaxOutputBytes, int64(419_430_400)},
 		{"AudioTimeout", c.AudioTimeout, 300 * time.Second},
+		{"VideoMaxInputBytes", c.VideoMaxInputBytes, int64(104_857_600)},
+		{"VideoMaxDurationSeconds", c.VideoMaxDurationSeconds, int64(1800)},
+		{"VideoMaxEdge", c.VideoMaxEdge, int64(4096)},
+		{"VideoMaxOutputBytes", c.VideoMaxOutputBytes, int64(1_073_741_824)},
+		{"VideoMemoryBytes", c.VideoMemoryBytes, int64(2_147_483_648)},
+		{"VideoTimeout", c.VideoTimeout, 600 * time.Second},
 		{"JobTTL", c.JobTTL, time.Hour},
 		{"DeleteAfterDownload", c.DeleteAfterDownload, false},
 		{"SessionMaxActiveJobs", c.SessionMaxActiveJobs, 3},
@@ -77,7 +83,7 @@ func TestDefaultsMatchContractLimits(t *testing.T) {
 		{"StorageBudgetBytes", c.StorageBudgetBytes, int64(5_000_000_000)},
 		{"CleanupInterval", c.CleanupInterval, 60 * time.Second},
 		{"DownloadMax", c.DownloadMax, 300 * time.Second},
-		{"PhysicalDeleteMax", c.PhysicalDeleteMax, 600 * time.Second},
+		{"PhysicalDeleteMax", c.PhysicalDeleteMax, 900 * time.Second},
 		{"UploadConcurrency", c.UploadConcurrency, 2},
 		{"UploadMax", c.UploadMax, 600 * time.Second},
 		{"JobMaxAttempts", c.JobMaxAttempts, 3},
@@ -87,7 +93,7 @@ func TestDefaultsMatchContractLimits(t *testing.T) {
 		{"DatabasePoolSize", c.DatabasePoolSize, 5},
 		{"HealthCheckTimeout", c.HealthCheckTimeout, 2 * time.Second},
 		{"LogLevel", c.LogLevel, "INFO"},
-		// Audio (100 MiB) ist die größte Eingabe und bestimmt die Reservierung.
+		// Audio, Bild-PDF und Video (je 100 MiB) sind die größten Eingaben und bestimmen die Reservierung.
 		{"MaxUploadInputBytes", c.MaxUploadInputBytes(), int64(104_857_600)},
 	}
 	for _, tc := range checks {
@@ -263,18 +269,25 @@ func TestCrossFieldRules(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "SESSION_TTL_SECONDS") {
 		t.Errorf("Sitzungsdauer < Auftragsdauer muss scheitern: %v", err)
 	}
-	// 360 + 60 + 10 = 430 Sekunden sind nötig.
-	_, err = Load(env(map[string]string{"CONVERTER_ENVIRONMENT": "test", "CONVERTER_PHYSICAL_DELETE_MAX_SECONDS": "429"}))
+	// Video bestimmt den Standard: 600 + 60 + 60 + 10 = 730 Sekunden sind nötig.
+	_, err = Load(env(map[string]string{"CONVERTER_ENVIRONMENT": "test", "CONVERTER_PHYSICAL_DELETE_MAX_SECONDS": "729"}))
 	if err == nil || !strings.Contains(err.Error(), "PHYSICAL_DELETE_MAX_SECONDS") {
 		t.Errorf("zu kurze Löschfrist muss scheitern: %v", err)
 	}
-	mustLoad(t, map[string]string{"CONVERTER_ENVIRONMENT": "test", "CONVERTER_PHYSICAL_DELETE_MAX_SECONDS": "430"})
-	// Längeres Audio-Zeitlimit verlängert die nötige Löschfrist: 600 + 60 + 60 + 10.
-	_, err = Load(env(map[string]string{"CONVERTER_ENVIRONMENT": "test", "CONVERTER_AUDIO_TIMEOUT_SECONDS": "600"}))
+	mustLoad(t, map[string]string{"CONVERTER_ENVIRONMENT": "test", "CONVERTER_PHYSICAL_DELETE_MAX_SECONDS": "730"})
+	// Ohne langes Video-Zeitlimit genügen 360 + 60 + 10 = 430 Sekunden.
+	mustLoad(t, map[string]string{"CONVERTER_ENVIRONMENT": "test", "CONVERTER_VIDEO_TIMEOUT_SECONDS": "300", "CONVERTER_PHYSICAL_DELETE_MAX_SECONDS": "430"})
+	// Längeres Audio-Zeitlimit verlängert die nötige Löschfrist: 1000 + 60 + 60 + 10.
+	_, err = Load(env(map[string]string{"CONVERTER_ENVIRONMENT": "test", "CONVERTER_AUDIO_TIMEOUT_SECONDS": "1000"}))
 	if err == nil || !strings.Contains(err.Error(), "PHYSICAL_DELETE_MAX_SECONDS") {
 		t.Errorf("Audio-Zeitlimit muss in die Löschfrist eingehen: %v", err)
 	}
-	mustLoad(t, map[string]string{"CONVERTER_ENVIRONMENT": "test", "CONVERTER_AUDIO_TIMEOUT_SECONDS": "600", "CONVERTER_PHYSICAL_DELETE_MAX_SECONDS": "730"})
+	mustLoad(t, map[string]string{"CONVERTER_ENVIRONMENT": "test", "CONVERTER_AUDIO_TIMEOUT_SECONDS": "1000", "CONVERTER_PHYSICAL_DELETE_MAX_SECONDS": "1130"})
+	// Auch das Video-Zeitlimit geht in die Löschfrist ein.
+	_, err = Load(env(map[string]string{"CONVERTER_ENVIRONMENT": "test", "CONVERTER_VIDEO_TIMEOUT_SECONDS": "1000"}))
+	if err == nil || !strings.Contains(err.Error(), "PHYSICAL_DELETE_MAX_SECONDS") {
+		t.Errorf("Video-Zeitlimit muss in die Löschfrist eingehen: %v", err)
+	}
 	// Mindestlänge gilt auch außerhalb von production.
 	_, err = Load(env(map[string]string{"CONVERTER_ENVIRONMENT": "development", "CONVERTER_SECRET_KEY": "kurz"}))
 	if err == nil {

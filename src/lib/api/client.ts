@@ -21,6 +21,10 @@ export interface Capabilities {
   imagePdf?: ApiSchemas['ImagePdfCapabilities'];
   /** Fehlt bei älteren Servern; dann ist pdf-to-image nicht verfügbar. */
   pdfImage?: ApiSchemas['PdfImageCapabilities'];
+  /** Fehlt bei älteren Servern; dann ist video-convert nicht verfügbar. */
+  video?: ApiSchemas['VideoCapabilities'];
+  /** Fehlt bei älteren Servern; dann ist excel-csv nicht verfügbar. */
+  spreadsheet?: ApiSchemas['SpreadsheetCapabilities'];
   tools?: Tool[];
 }
 const messages: Record<string, string> = {
@@ -47,6 +51,8 @@ const messages: Record<string, string> = {
   'timeout': 'Die Verarbeitung hat das Zeitlimit überschritten.',
   'memory-limit': 'Für diese Datei reicht der verfügbare Arbeitsspeicher nicht aus.',
   'page-range-invalid': 'Die Seitenbereiche passen nicht zu dieser PDF.',
+  'no-audio-stream': 'Das Video enthält keine Tonspur.',
+  'unsupported-video': 'Die Datei enthält kein verwertbares Video.',
 };
 export class ApiError extends Error {
   constructor(public code: string, public status = 0, public retryAfter = 1) {

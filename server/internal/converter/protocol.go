@@ -46,6 +46,7 @@ var resultCodes = map[string]bool{
 	"memory-limit": true, "dimensions-too-large": true, "animated-unsupported": true,
 	"unsupported-type": true, "original-format-unsupported": true, "invalid-options": true,
 	"duration-too-long": true, "unsupported-audio": true, "page-range-invalid": true,
+	"no-audio-stream": true, "unsupported-video": true,
 }
 
 // internalFatal sind interne Codes, die nie in der API erscheinen.
@@ -61,24 +62,33 @@ var ErrInvalidRequest = errors.New("converter: ungültige Anfrage")
 
 // Limits sind die Verarbeitungsgrenzen (Vertrag §6) für den Kindprozess.
 type Limits struct {
-	MarkdownMaxInputBytes   int64 `json:"markdownMaxInputBytes"`
-	MarkdownMaxOutputBytes  int64 `json:"markdownMaxOutputBytes"`
-	MarkdownMaxPages        int64 `json:"markdownMaxPages"`
-	ImagePdfMaxImages       int64 `json:"imagePdfMaxImages"`
-	ImagePdfMaxInputBytes   int64 `json:"imagePdfMaxInputBytes"`
-	PdfRenderMaxPages       int64 `json:"pdfRenderMaxPages"`
-	ImageMaxInputBytes      int64 `json:"imageMaxInputBytes"`
-	ImageMaxPixels          int64 `json:"imageMaxPixels"`
-	ImageMaxEdge            int64 `json:"imageMaxEdge"`
-	ImageMaxOutputBytes     int64 `json:"imageMaxOutputBytes"`
-	PdfMaxInputBytes        int64 `json:"pdfMaxInputBytes"`
-	PdfMaxResultsTotalBytes int64 `json:"pdfMaxResultsTotalBytes"`
-	PdfImageMaxPixels       int64 `json:"pdfImageMaxPixels"`
-	AudioMaxInputBytes      int64 `json:"audioMaxInputBytes"`
-	AudioMaxDurationSeconds int64 `json:"audioMaxDurationSeconds"`
-	AudioMaxChannels        int64 `json:"audioMaxChannels"`
-	AudioMaxSampleRate      int64 `json:"audioMaxSampleRate"`
-	AudioMaxOutputBytes     int64 `json:"audioMaxOutputBytes"`
+	MarkdownMaxInputBytes           int64 `json:"markdownMaxInputBytes"`
+	MarkdownMaxOutputBytes          int64 `json:"markdownMaxOutputBytes"`
+	MarkdownMaxPages                int64 `json:"markdownMaxPages"`
+	ImagePdfMaxImages               int64 `json:"imagePdfMaxImages"`
+	ImagePdfMaxInputBytes           int64 `json:"imagePdfMaxInputBytes"`
+	PdfRenderMaxPages               int64 `json:"pdfRenderMaxPages"`
+	SpreadsheetMaxInputBytes        int64 `json:"spreadsheetMaxInputBytes"`
+	SpreadsheetMaxUncompressedBytes int64 `json:"spreadsheetMaxUncompressedBytes"`
+	SpreadsheetMaxCells             int64 `json:"spreadsheetMaxCells"`
+	SpreadsheetMaxSheets            int64 `json:"spreadsheetMaxSheets"`
+	SpreadsheetMaxOutputBytes       int64 `json:"spreadsheetMaxOutputBytes"`
+	ImageMaxInputBytes              int64 `json:"imageMaxInputBytes"`
+	ImageMaxPixels                  int64 `json:"imageMaxPixels"`
+	ImageMaxEdge                    int64 `json:"imageMaxEdge"`
+	ImageMaxOutputBytes             int64 `json:"imageMaxOutputBytes"`
+	PdfMaxInputBytes                int64 `json:"pdfMaxInputBytes"`
+	PdfMaxResultsTotalBytes         int64 `json:"pdfMaxResultsTotalBytes"`
+	PdfImageMaxPixels               int64 `json:"pdfImageMaxPixels"`
+	AudioMaxInputBytes              int64 `json:"audioMaxInputBytes"`
+	AudioMaxDurationSeconds         int64 `json:"audioMaxDurationSeconds"`
+	AudioMaxChannels                int64 `json:"audioMaxChannels"`
+	AudioMaxSampleRate              int64 `json:"audioMaxSampleRate"`
+	AudioMaxOutputBytes             int64 `json:"audioMaxOutputBytes"`
+	VideoMaxInputBytes              int64 `json:"videoMaxInputBytes"`
+	VideoMaxDurationSeconds         int64 `json:"videoMaxDurationSeconds"`
+	VideoMaxEdge                    int64 `json:"videoMaxEdge"`
+	VideoMaxOutputBytes             int64 `json:"videoMaxOutputBytes"`
 }
 
 // DefaultLimits entspricht den Startwerten aus Vertrag §6.
@@ -86,7 +96,9 @@ func DefaultLimits() Limits {
 	return Limits{
 		MarkdownMaxInputBytes: 2_097_152, MarkdownMaxOutputBytes: 20_971_520, MarkdownMaxPages: 300,
 		ImagePdfMaxImages: 30, ImagePdfMaxInputBytes: 104_857_600,
-		PdfRenderMaxPages:       100,
+		PdfRenderMaxPages:        100,
+		SpreadsheetMaxInputBytes: 20_971_520, SpreadsheetMaxUncompressedBytes: 209_715_200,
+		SpreadsheetMaxCells: 1_000_000, SpreadsheetMaxSheets: 100, SpreadsheetMaxOutputBytes: 104_857_600,
 		ImageMaxInputBytes:      52_428_800,
 		ImageMaxPixels:          40_000_000,
 		ImageMaxEdge:            16_384,
@@ -99,6 +111,10 @@ func DefaultLimits() Limits {
 		AudioMaxChannels:        8,
 		AudioMaxSampleRate:      192_000,
 		AudioMaxOutputBytes:     419_430_400,
+		VideoMaxInputBytes:      104_857_600,
+		VideoMaxDurationSeconds: 1800,
+		VideoMaxEdge:            4096,
+		VideoMaxOutputBytes:     1_073_741_824,
 	}
 }
 
@@ -107,10 +123,13 @@ func (l Limits) valid() bool {
 		l.MarkdownMaxInputBytes, l.MarkdownMaxOutputBytes, l.MarkdownMaxPages,
 		l.ImagePdfMaxImages, l.ImagePdfMaxInputBytes,
 		l.PdfRenderMaxPages,
+		l.SpreadsheetMaxInputBytes, l.SpreadsheetMaxUncompressedBytes, l.SpreadsheetMaxCells,
+		l.SpreadsheetMaxSheets, l.SpreadsheetMaxOutputBytes,
 		l.ImageMaxInputBytes, l.ImageMaxPixels, l.ImageMaxEdge, l.ImageMaxOutputBytes,
 		l.PdfMaxInputBytes, l.PdfMaxResultsTotalBytes, l.PdfImageMaxPixels,
 		l.AudioMaxInputBytes, l.AudioMaxDurationSeconds, l.AudioMaxChannels,
 		l.AudioMaxSampleRate, l.AudioMaxOutputBytes,
+		l.VideoMaxInputBytes, l.VideoMaxDurationSeconds, l.VideoMaxEdge, l.VideoMaxOutputBytes,
 	} {
 		if v < 1 || v > maxJSONInt {
 			return false
@@ -202,7 +221,7 @@ func (r Request) encode() ([]byte, error) {
 	if !pdf && len(r.Results) != 1 {
 		return nil, invalid("Bild/Audio hat genau ein Ergebnis")
 	}
-	if pdf && (r.isAudio() || r.isMarkdown() || r.isRotate() || r.isSplit() || r.isImagePdf() || r.isPdfMerge()) {
+	if pdf && (r.isAudio() || r.isMarkdown() || r.isRotate() || r.isSplit() || r.isImagePdf() || r.isPdfMerge() || r.isVideo()) {
 		return nil, invalid("Audio ohne Stufe")
 	}
 	ids, paths, levels := map[string]bool{}, map[string]bool{r.Source: true}, map[string]bool{}

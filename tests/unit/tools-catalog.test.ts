@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { availableTools, availableToolsByAction, getTool } from '../../src/data/tools';
+import { availableTools, availableToolsByAction, availableToolsByCategory, getTool } from '../../src/data/tools';
 
 describe('Werkzeugkatalog nach Aktion', () => {
   const titlesOf = (id: string) =>
@@ -17,7 +17,7 @@ describe('Werkzeugkatalog nach Aktion', () => {
   });
 
   it('ordnet Audio unter Konvertieren und PDF unter Komprimieren', () => {
-    expect(titlesOf('convert')).toEqual(['Bilder konvertieren', 'Markdown zu PDF', 'Bild zu PDF', 'PDF zu Bild', 'Audio konvertieren']);
+    expect(titlesOf('convert')).toEqual(['Bilder konvertieren', 'Markdown zu PDF', 'Bild zu PDF', 'PDF zu Bild', 'Audio konvertieren', 'Video konvertieren', 'Excel zu CSV']);
     expect(titlesOf('compress')).toEqual(['Bilder komprimieren', 'PDF komprimieren']);
     expect(titlesOf('resize')).toEqual(['Bilder skalieren']);
     expect(titlesOf('rotate')).toEqual(['PDF drehen']);
@@ -25,8 +25,18 @@ describe('Werkzeugkatalog nach Aktion', () => {
     expect(titlesOf('merge')).toEqual(['PDF zusammenführen']);
   });
 
+  it('führt Video konvertieren in der eigenen Kategorie Video', () => {
+    expect(getTool('video-konvertieren')).toMatchObject({ title: 'Video konvertieren', href: '/video/konvertieren', category: 'video', action: 'convert' });
+  });
+
   it('führt Bild zu PDF unter /pdf/aus-bildern', () => {
     expect(getTool('image-pdf')).toMatchObject({ title: 'Bild zu PDF', href: '/pdf/aus-bildern', category: 'pdf' });
+  });
+
+  it('führt Excel zu CSV in der eigenen Kategorie Daten unter /daten/excel-csv', () => {
+    expect(getTool('excel-csv')).toMatchObject({ title: 'Excel zu CSV', href: '/daten/excel-csv', category: 'daten', action: 'convert' });
+    expect(availableToolsByCategory.map((group) => group.category.title)).toEqual(['Bilder', 'PDF', 'Audio', 'Video', 'Daten']);
+    expect(availableToolsByCategory.at(-1)?.tools.map((tool) => tool.id)).toEqual(['excel-csv']);
   });
 
   it('enthält jedes verfügbare Werkzeug genau einmal', () => {

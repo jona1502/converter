@@ -196,6 +196,8 @@ func (w *Worker) Process(runCtx context.Context, task *Task) {
 		timeout = w.rt.cfg.PDFTimeout
 	case "audio-convert":
 		timeout = w.rt.cfg.AudioTimeout
+	case "video-convert":
+		timeout = w.rt.cfg.VideoTimeout
 	}
 	timer := time.AfterFunc(timeout, func() { cancel(errTimeout) })
 	defer timer.Stop()

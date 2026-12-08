@@ -9,7 +9,10 @@ import pikepdf
 import PIL
 import soundfile as sf
 
+from converter.processing.video.pipeline import find_binary
 from tests.helpers import run_cli
+
+FFMPEG = find_binary("ffmpeg") is not None and find_binary("ffprobe") is not None
 
 
 def test_cli_probe_reports_all_required_formats() -> None:
@@ -25,6 +28,9 @@ def test_cli_probe_reports_all_required_formats() -> None:
         "pdf": True,
         "markdown": {"available": True},
         "pdfImage": {"available": True},
+        # Nur mit installiertem ffmpeg (Image, CI); sonst ehrlich false.
+        "video": {"available": FFMPEG},
+        "spreadsheet": {"available": True},
         "audio": {
             "inputFormats": ["mp3", "wav", "flac", "ogg"],
             "outputFormats": ["mp3", "wav", "flac", "ogg"],

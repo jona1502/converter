@@ -9,7 +9,10 @@ requires-python = ">=3.13,<3.14"
 # Markdown wird mit markdown-it-py geparst und direkt mit ReportLab erzeugt.
 # PDF zu Bild rastert mit pypdfium2 (PDFium, BSD-3/Apache-2.0; Wheel bündelt
 # die Bibliothek), Entscheidung in docs/superpowers/specs/2026-11-18-pdf-to-image-design.md.
-# Kein FastAPI, SQLAlchemy, Celery, Redis, pydantic, ffmpeg oder PyAV.
+# Excel zu CSV liest mit openpyxl (MIT, reines Python); defusedxml (PSF) härtet
+# dessen XML-Parser, siehe docs/superpowers/specs/2026-12-08-excel-csv-design.md.
+# Kein FastAPI, SQLAlchemy, Celery, Redis, pydantic oder PyAV. Video nutzt die
+# ffmpeg-Binärdateien aus dem Image (Systempaket), keine Python-Bindings.
 dependencies = [
     "pillow==13.0.0",
     "pikepdf==10.17.0",
@@ -18,6 +21,8 @@ dependencies = [
     "markdown-it-py==4.0.0",
     "reportlab==4.4.4",
     "pypdfium2==5.14.0",
+    "openpyxl==3.1.5",
+    "defusedxml==0.7.1",
 ]
 
 [dependency-groups]
@@ -25,6 +30,7 @@ dev = [
     "mypy==2.4.0",
     "pytest==9.1.1",
     "ruff==0.17.1",
+    "types-openpyxl==3.1.5.20260827",
     "types-reportlab==4.4.4.20250926",
 ]
 

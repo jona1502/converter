@@ -27,7 +27,17 @@ FORBIDDEN = {
     "pydantic_settings",
     "uvicorn",
 }
-NATIVE = {"PIL", "pikepdf", "soundfile", "numpy", "markdown_it", "reportlab", "pypdfium2"}
+NATIVE = {
+    "PIL",
+    "pikepdf",
+    "soundfile",
+    "numpy",
+    "markdown_it",
+    "reportlab",
+    "pypdfium2",
+    "openpyxl",
+    "defusedxml",
+}
 PRE_SANDBOX = [
     "converter",
     "converter.cli",

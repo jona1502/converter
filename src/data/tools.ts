@@ -4,7 +4,7 @@
  * Ein Werkzeug erst freischalten, wenn seine Seite unter `href` existiert.
  */
 
-export type ToolCategory = 'bilder' | 'pdf' | 'audio';
+export type ToolCategory = 'bilder' | 'pdf' | 'audio' | 'video' | 'daten';
 export type ToolOperation = 'konvertieren' | 'komprimieren' | 'skalieren' | 'drehen' | 'teilen' | 'zusammenfuehren';
 /** Aktion, nach der die Kopfzeile die Werkzeuge in Menüs gruppiert. */
 export type ToolAction = 'convert' | 'compress' | 'resize' | 'rotate' | 'split' | 'merge';
@@ -46,6 +46,8 @@ export const TOOL_CATEGORIES: readonly ToolCategoryInfo[] = [
   { id: 'bilder', title: 'Bilder' },
   { id: 'pdf', title: 'PDF' },
   { id: 'audio', title: 'Audio' },
+  { id: 'video', title: 'Video' },
+  { id: 'daten', title: 'Daten' },
 ];
 
 /** Reihenfolge der Menüs in der Kopfzeile. */
@@ -181,6 +183,28 @@ export const TOOLS: readonly Tool[] = [
     action: 'convert',
     available: true,
   },
+  {
+    id: 'video-konvertieren',
+    title: 'Video konvertieren',
+    description: 'MOV, WebM und MKV in überall abspielbares MP4 umwandeln oder die Tonspur als MP3 oder WAV speichern.',
+    lead: 'Machen Sie Videos als MP4 überall abspielbar oder speichern Sie nur die Tonspur als MP3 oder WAV; passende Spuren werden ohne Qualitätsverlust umverpackt.',
+    href: '/video/konvertieren',
+    category: 'video',
+    operation: 'konvertieren',
+    action: 'convert',
+    available: true,
+  },
+  {
+    id: 'excel-csv',
+    title: 'Excel zu CSV',
+    description: 'Tabellenblätter einer Excel-Arbeitsmappe als CSV ausgeben; mehrere Blätter als ZIP.',
+    lead: 'Wandeln Sie das erste oder alle Tabellenblätter einer Excel-Arbeitsmappe in CSV um, mit Semikolon oder Komma und wahlweise mit BOM für Excel.',
+    href: '/daten/excel-csv',
+    category: 'daten',
+    operation: 'konvertieren',
+    action: 'convert',
+    available: true,
+  },
 ];
 
 /** Alle freigeschalteten Werkzeuge in Listenreihenfolge. */
@@ -195,7 +219,7 @@ export const availableToolsByCategory: readonly { category: ToolCategoryInfo; to
 
 /**
  * Freigeschaltete Werkzeuge nach Aktion (Menüs der Kopfzeile); Aktionen ohne verfügbares Werkzeug entfallen.
- * Innerhalb einer Aktion gilt die Reihenfolge von `TOOL_CATEGORIES` (Bilder, PDF, Audio).
+ * Innerhalb einer Aktion gilt die Reihenfolge von `TOOL_CATEGORIES` (Bilder, PDF, Audio, Video, Daten).
  */
 export const availableToolsByAction: readonly { action: ToolActionInfo; tools: readonly Tool[] }[] =
   TOOL_ACTIONS.map((action) => ({

@@ -34,10 +34,31 @@ describe('Typerkennung', () => {
     expect(detectKindFromHead(WAV)).toBe('audio');
   });
 
+  it('erkennt MP4, MOV und Matroska als Video, AVIF und M4A aber nicht', () => {
+    expect(detectKindFromHead(concat(Uint8Array.of(0, 0, 0, 0x20), ascii('ftypisom'), Uint8Array.of(0, 0, 2, 0)))).toBe('video');
+    expect(detectKindFromHead(concat(Uint8Array.of(0, 0, 0, 0x14), ascii('ftypqt  '), Uint8Array.of(0, 0, 2, 0)))).toBe('video');
+    expect(detectKindFromHead(concat(Uint8Array.of(0x1a, 0x45, 0xdf, 0xa3, 0xa3, 0x42, 0x82, 0x84), ascii('webm')))).toBe('video');
+    expect(detectKindFromHead(concat(Uint8Array.of(0, 0, 0, 0x20), ascii('ftypM4A '), Uint8Array.of(0, 0, 2, 0)))).toBeNull();
+  });
+
+  it('bietet für Video nur Video konvertieren', () => {
+    expect(toolsForKind('video').map((tool) => tool.id)).toEqual(['video-konvertieren']);
+    expect(toolsForKind('video').map(actionLabel)).toEqual(['Konvertieren']);
+  });
+
   it('lässt Endung und MIME-Typ außer Acht', async () => {
     expect(await detectFileKind(file(PNG, 'foto.pdf'))).toBe('image');
     expect(await detectFileKind(file(PDF, 'ton.mp3'))).toBe('pdf');
     expect(await detectFileKind(file(WAV, 'bild.png'))).toBe('audio');
+  });
+
+  it('erkennt Excel-Arbeitsmappen nur an Endung und ZIP-Signatur zusammen', async () => {
+    const zip = Uint8Array.of(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00);
+    expect(await detectFileKind(file(zip, 'Umsatz.xlsx'))).toBe('spreadsheet');
+    expect(await detectFileKind(file(zip, 'makro.XLSM'))).toBe('spreadsheet');
+    expect(await detectFileKind(file(zip, 'archiv.zip'))).toBeNull();
+    expect(await detectFileKind(file('a;b', 'daten.xlsx'))).toBeNull();
+    expect(await detectFileKind(file(Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1), 'alt.xls'))).toBeNull();
   });
 
   it('meldet Unbekanntes und leere Dateien als null', async () => {
@@ -60,6 +81,11 @@ describe('Aktionen je Typ', () => {
 
   it('bietet Bild zu PDF nie als Aktion für eine einzelne Datei an', () => {
     for (const kind of ['image', 'pdf', 'audio', 'markdown'] as const) expect(ids(kind)).not.toContain('image-pdf');
+  });
+
+  it('bietet für Excel ausschließlich Excel zu CSV', () => {
+    expect(ids('spreadsheet')).toEqual(['excel-csv']);
+    expect(toolsForKind('spreadsheet').map(actionLabel)).toEqual(['Konvertieren']);
   });
 
   it('bietet für Bilder Konvertieren, Komprimieren und Skalieren', () => {

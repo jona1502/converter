@@ -393,7 +393,14 @@
           "flac",
           "ogg",
           "markdown",
-          "zip"
+          "zip",
+          "mp4",
+          "mov",
+          "m4v",
+          "webm",
+          "mkv",
+          "xlsx",
+          "xlsm"
         ],
         "title": "InputFormat",
         "type": "string"
@@ -479,7 +486,9 @@
             "pdf-split": "#/components/schemas/SplitOptions",
             "pdf-merge": "#/components/schemas/PdfMergeOptions",
             "image-pdf": "#/components/schemas/ImagePdfOptions",
-            "pdf-to-image": "#/components/schemas/PdfImageOptions"
+            "pdf-to-image": "#/components/schemas/PdfImageOptions",
+            "video-convert": "#/components/schemas/VideoOptions",
+            "excel-csv": "#/components/schemas/ExcelCsvOptions"
           },
           "propertyName": "tool"
         },
@@ -510,6 +519,12 @@
           },
           {
             "$ref": "#/components/schemas/PdfImageOptions"
+          },
+          {
+            "$ref": "#/components/schemas/VideoOptions"
+          },
+          {
+            "$ref": "#/components/schemas/ExcelCsvOptions"
           }
         ]
       },
@@ -790,7 +805,9 @@
           "unsupported-type",
           "duration-too-long",
           "unsupported-audio",
-          "page-range-invalid"
+          "page-range-invalid",
+          "no-audio-stream",
+          "unsupported-video"
         ],
         "title": "ProcessingErrorCode",
         "type": "string"
@@ -985,7 +1002,9 @@
           "pdf-split",
           "pdf-merge",
           "image-pdf",
-          "pdf-to-image"
+          "pdf-to-image",
+          "video-convert",
+          "excel-csv"
         ],
         "title": "Tool",
         "type": "string"
@@ -1532,6 +1551,285 @@
         ],
         "title": "PdfImageDetails",
         "type": "object"
+      },
+      "VideoOptions": {
+        "additionalProperties": false,
+        "description": "Optionen für video-convert. mp4 = H.264/AAC (Umverpacken ohne Neukodierung, wenn die Quelle schon passt), mp3/wav = nur Tonspur. quality wirkt nur bei mp3.",
+        "properties": {
+          "format": {
+            "enum": [
+              "mp4",
+              "mp3",
+              "wav"
+            ],
+            "type": "string",
+            "title": "Format"
+          },
+          "quality": {
+            "default": 0.8,
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Quality",
+            "type": "number"
+          },
+          "tool": {
+            "const": "video-convert",
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "format"
+        ],
+        "title": "VideoOptions",
+        "type": "object"
+      },
+      "VideoCapabilities": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "inputFormats": {
+            "items": {
+              "enum": [
+                "mp4",
+                "mov",
+                "m4v",
+                "webm",
+                "mkv"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "outputFormats": {
+            "items": {
+              "enum": [
+                "mp4",
+                "mp3",
+                "wav"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "qualityFormats": {
+            "items": {
+              "enum": [
+                "mp4",
+                "mp3",
+                "wav"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "defaultQuality": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "maxFileBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxDurationSeconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxEdge": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxOutputBytes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "available",
+          "inputFormats",
+          "outputFormats",
+          "qualityFormats",
+          "defaultQuality",
+          "maxFileBytes",
+          "maxDurationSeconds",
+          "maxEdge",
+          "maxOutputBytes"
+        ],
+        "title": "VideoCapabilities",
+        "type": "object"
+      },
+      "VideoDetails": {
+        "additionalProperties": false,
+        "description": "details eines video-convert-Ergebnisses. remuxed: MP4 ohne Neukodierung umverpackt.",
+        "properties": {
+          "format": {
+            "enum": [
+              "mp4",
+              "mp3",
+              "wav"
+            ],
+            "type": "string",
+            "title": "Format"
+          },
+          "durationSeconds": {
+            "minimum": 0,
+            "title": "Durationseconds",
+            "type": "number"
+          },
+          "remuxed": {
+            "title": "Remuxed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "format",
+          "durationSeconds",
+          "remuxed"
+        ],
+        "title": "VideoDetails",
+        "type": "object"
+      },
+      "ExcelCsvOptions": {
+        "additionalProperties": false,
+        "description": "Optionen für excel-csv. sheets first ergibt eine CSV des ersten Arbeitsblatts, all immer ein ZIP mit einer CSV je Arbeitsblatt. Es werden nur gespeicherte Zellwerte gelesen; Formeln und Makros werden nie ausgewertet.",
+        "properties": {
+          "delimiter": {
+            "default": ";",
+            "enum": [
+              ";",
+              ","
+            ],
+            "title": "Delimiter",
+            "type": "string"
+          },
+          "encoding": {
+            "default": "utf-8-sig",
+            "enum": [
+              "utf-8-sig",
+              "utf-8"
+            ],
+            "title": "Encoding",
+            "type": "string"
+          },
+          "sheets": {
+            "default": "first",
+            "enum": [
+              "first",
+              "all"
+            ],
+            "title": "Sheets",
+            "type": "string"
+          },
+          "tool": {
+            "const": "excel-csv",
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool"
+        ],
+        "title": "ExcelCsvOptions",
+        "type": "object"
+      },
+      "SpreadsheetCapabilities": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "inputExtensions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "delimiters": {
+            "items": {
+              "enum": [
+                ";",
+                ","
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "encodings": {
+            "items": {
+              "enum": [
+                "utf-8-sig",
+                "utf-8"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maxFileBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxUncompressedBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxCells": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxSheets": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxOutputBytes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "available",
+          "inputExtensions",
+          "delimiters",
+          "encodings",
+          "maxFileBytes",
+          "maxUncompressedBytes",
+          "maxCells",
+          "maxSheets",
+          "maxOutputBytes"
+        ],
+        "title": "SpreadsheetCapabilities",
+        "type": "object"
+      },
+      "ExcelCsvDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "sheetCount": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sourceSheetCount": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rowCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "archive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sheetCount",
+          "sourceSheetCount",
+          "rowCount",
+          "archive"
+        ],
+        "title": "ExcelCsvDetails",
+        "type": "object"
       }
     }
   },
@@ -1543,7 +1841,7 @@
   "paths": {
     "/api/v1/capabilities": {
       "get": {
-        "description": "Freies Objekt (Vertrag §4). Der Teil audio entspricht AudioCapabilities. Der Teil markdown entspricht MarkdownCapabilities. Der Teil pdfRotate entspricht PdfRotateCapabilities. Der Teil pdfSplit entspricht PdfSplitCapabilities. Der Teil pdfMerge entspricht PdfMergeCapabilities. Der Teil imagePdf entspricht ImagePdfCapabilities. Der Teil pdfImage entspricht PdfImageCapabilities.",
+        "description": "Freies Objekt (Vertrag §4). Der Teil audio entspricht AudioCapabilities. Der Teil markdown entspricht MarkdownCapabilities. Der Teil pdfRotate entspricht PdfRotateCapabilities. Der Teil pdfSplit entspricht PdfSplitCapabilities. Der Teil pdfMerge entspricht PdfMergeCapabilities. Der Teil imagePdf entspricht ImagePdfCapabilities. Der Teil pdfImage entspricht PdfImageCapabilities. Der Teil video entspricht VideoCapabilities. Der Teil spreadsheet entspricht SpreadsheetCapabilities.",
         "operationId": "capabilities_api_v1_capabilities_get",
         "responses": {
           "200": {

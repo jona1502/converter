@@ -6,6 +6,8 @@ const tools = [
   { label: 'Bild zu PDF', path: '/pdf/aus-bildern', group: 'Konvertieren' },
   { label: 'PDF zu Bild', path: '/pdf/zu-bild', group: 'Konvertieren' },
   { label: 'Audio konvertieren', path: '/audio/konvertieren', group: 'Konvertieren' },
+  { label: 'Video konvertieren', path: '/video/konvertieren', group: 'Konvertieren' },
+  { label: 'Excel zu CSV', path: '/daten/excel-csv', group: 'Konvertieren' },
   { label: 'Bilder komprimieren', path: '/bilder/komprimieren', group: 'Komprimieren' },
   { label: 'PDF komprimieren', path: '/pdf/komprimieren', group: 'Komprimieren' },
   { label: 'Bilder skalieren', path: '/bilder/skalieren', group: 'Skalieren' },
@@ -93,6 +95,10 @@ test.describe('Desktop (1440 px)', () => {
     await expect(link(page, 'PDF zu Bild')).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(link(page, 'Audio konvertieren')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(link(page, 'Video konvertieren')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(link(page, 'Excel zu CSV')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(link(page, 'Audio konvertieren')).toBeHidden();
     await expect(trigger).toBeFocused();

@@ -37,7 +37,17 @@ func (p *Processor) request(task jobs.Task) (Request, error) {
 		PdfImageMaxPixels: c.PdfImageMaxPixels, PdfRenderMaxPages: c.PdfRenderMaxPages,
 		AudioMaxInputBytes: c.AudioMaxInputBytes, AudioMaxDurationSeconds: c.AudioMaxDurationSeconds,
 		AudioMaxChannels: c.AudioMaxChannels, AudioMaxSampleRate: c.AudioMaxSampleRate,
-		AudioMaxOutputBytes: c.AudioMaxOutputBytes,
+		AudioMaxOutputBytes:      c.AudioMaxOutputBytes,
+		SpreadsheetMaxInputBytes: c.SpreadsheetMaxInputBytes, SpreadsheetMaxUncompressedBytes: c.SpreadsheetMaxUncompressedBytes,
+		SpreadsheetMaxCells: c.SpreadsheetMaxCells, SpreadsheetMaxSheets: c.SpreadsheetMaxSheets,
+		SpreadsheetMaxOutputBytes: c.SpreadsheetMaxOutputBytes,
+		VideoMaxInputBytes:        c.VideoMaxInputBytes, VideoMaxDurationSeconds: c.VideoMaxDurationSeconds,
+		VideoMaxEdge: c.VideoMaxEdge, VideoMaxOutputBytes: c.VideoMaxOutputBytes,
+	}
+	if limits.VideoMaxInputBytes == 0 {
+		defaults := DefaultLimits()
+		limits.VideoMaxInputBytes, limits.VideoMaxDurationSeconds = defaults.VideoMaxInputBytes, defaults.VideoMaxDurationSeconds
+		limits.VideoMaxEdge, limits.VideoMaxOutputBytes = defaults.VideoMaxEdge, defaults.VideoMaxOutputBytes
 	}
 	if limits.MarkdownMaxInputBytes == 0 {
 		limits.MarkdownMaxInputBytes = 2_097_152
@@ -57,6 +67,7 @@ func (p *Processor) request(task jobs.Task) (Request, error) {
 	if limits.PdfRenderMaxPages == 0 {
 		limits.PdfRenderMaxPages = 100
 	}
+	defaultSpreadsheetLimits(&limits)
 	req := Request{Source: task.InputPath, Options: task.Options, Limits: limits,
 		MemoryBytes: 1 << 30, Timeout: c.ImageTimeout, OutputLimit: c.ImageMaxOutputBytes}
 	for _, target := range task.Results {
@@ -103,9 +114,25 @@ func (p *Processor) request(task jobs.Task) (Request, error) {
 		req.Timeout = c.PdfTimeout
 		req.OutputLimit = budget
 	}
+	if task.Tool == "excel-csv" {
+		// Ein Ergebnis (CSV oder ZIP); Laufzeit wie Bilder (Standard).
+		req.OutputLimit = limits.SpreadsheetMaxOutputBytes
+	}
 	if task.Tool == "audio-convert" {
 		req.Timeout = c.AudioTimeout
 		req.OutputLimit = c.AudioMaxOutputBytes
+	}
+	if task.Tool == "video-convert" {
+		// ffmpeg erbt RLIMIT_AS/CPU/FSIZE des Konverters (Design: Sandbox und ffmpeg).
+		req.Timeout = c.VideoTimeout
+		req.OutputLimit = limits.VideoMaxOutputBytes
+		req.MemoryBytes = c.VideoMemoryBytes
+		if req.Timeout <= 0 {
+			req.Timeout = 600 * time.Second
+		}
+		if req.MemoryBytes <= 0 {
+			req.MemoryBytes = 2 << 30
+		}
 	}
 	if task.Tool == "pdf-compress" {
 		if task.OutputBudget <= 0 {
