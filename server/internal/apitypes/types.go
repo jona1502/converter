@@ -184,18 +184,19 @@ type CancelResponse struct {
 // --- Capabilities (Vertrag §4, im OpenAPI freies Objekt) -------------------
 
 type Capabilities struct {
-	APIVersion string               `json:"apiVersion"`
-	Tools      []Tool               `json:"tools"`
-	Image      ImageCapabilities    `json:"image"`
-	Pdf        PdfCapabilities      `json:"pdf"`
-	Audio      AudioCapabilities    `json:"audio"`
-	Jobs       JobCapabilities      `json:"jobs"`
-	Markdown   MarkdownCapabilities `json:"markdown"`
-	PdfRotate  RotateCapabilities   `json:"pdfRotate"`
-	PdfSplit   PdfSplitCapabilities `json:"pdfSplit"`
-	PdfMerge   PdfMergeCapabilities `json:"pdfMerge"`
-	ImagePdf   ImagePdfCapabilities `json:"imagePdf"`
-	PdfImage   PdfImageCapabilities `json:"pdfImage"`
+	APIVersion  string                  `json:"apiVersion"`
+	Tools       []Tool                  `json:"tools"`
+	Image       ImageCapabilities       `json:"image"`
+	Pdf         PdfCapabilities         `json:"pdf"`
+	Audio       AudioCapabilities       `json:"audio"`
+	Jobs        JobCapabilities         `json:"jobs"`
+	Markdown    MarkdownCapabilities    `json:"markdown"`
+	PdfRotate   RotateCapabilities      `json:"pdfRotate"`
+	PdfSplit    PdfSplitCapabilities    `json:"pdfSplit"`
+	PdfMerge    PdfMergeCapabilities    `json:"pdfMerge"`
+	ImagePdf    ImagePdfCapabilities    `json:"imagePdf"`
+	PdfImage    PdfImageCapabilities    `json:"pdfImage"`
+	Spreadsheet SpreadsheetCapabilities `json:"spreadsheet"`
 }
 
 // AudioDetails: details eines audio-convert-Ergebnisses (OpenAPI-Komponente

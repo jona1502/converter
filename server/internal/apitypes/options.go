@@ -69,6 +69,8 @@ func (JobOptions) UnionVariant(tag string) any {
 		return new(PdfMergeOptions)
 	case ToolPDFToImage:
 		return new(PdfImageOptions)
+	case ToolExcelCSV:
+		return new(ExcelCsvOptions)
 	}
 	return nil
 }

@@ -393,7 +393,9 @@
           "flac",
           "ogg",
           "markdown",
-          "zip"
+          "zip",
+          "xlsx",
+          "xlsm"
         ],
         "title": "InputFormat",
         "type": "string"
@@ -479,7 +481,8 @@
             "pdf-split": "#/components/schemas/SplitOptions",
             "pdf-merge": "#/components/schemas/PdfMergeOptions",
             "image-pdf": "#/components/schemas/ImagePdfOptions",
-            "pdf-to-image": "#/components/schemas/PdfImageOptions"
+            "pdf-to-image": "#/components/schemas/PdfImageOptions",
+            "excel-csv": "#/components/schemas/ExcelCsvOptions"
           },
           "propertyName": "tool"
         },
@@ -510,6 +513,9 @@
           },
           {
             "$ref": "#/components/schemas/PdfImageOptions"
+          },
+          {
+            "$ref": "#/components/schemas/ExcelCsvOptions"
           }
         ]
       },
@@ -985,7 +991,8 @@
           "pdf-split",
           "pdf-merge",
           "image-pdf",
-          "pdf-to-image"
+          "pdf-to-image",
+          "excel-csv"
         ],
         "title": "Tool",
         "type": "string"
@@ -1532,6 +1539,144 @@
         ],
         "title": "PdfImageDetails",
         "type": "object"
+      },
+      "ExcelCsvOptions": {
+        "additionalProperties": false,
+        "description": "Optionen für excel-csv. sheets first ergibt eine CSV des ersten Arbeitsblatts, all immer ein ZIP mit einer CSV je Arbeitsblatt. Es werden nur gespeicherte Zellwerte gelesen; Formeln und Makros werden nie ausgewertet.",
+        "properties": {
+          "delimiter": {
+            "default": ";",
+            "enum": [
+              ";",
+              ","
+            ],
+            "title": "Delimiter",
+            "type": "string"
+          },
+          "encoding": {
+            "default": "utf-8-sig",
+            "enum": [
+              "utf-8-sig",
+              "utf-8"
+            ],
+            "title": "Encoding",
+            "type": "string"
+          },
+          "sheets": {
+            "default": "first",
+            "enum": [
+              "first",
+              "all"
+            ],
+            "title": "Sheets",
+            "type": "string"
+          },
+          "tool": {
+            "const": "excel-csv",
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool"
+        ],
+        "title": "ExcelCsvOptions",
+        "type": "object"
+      },
+      "SpreadsheetCapabilities": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "inputExtensions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "delimiters": {
+            "items": {
+              "enum": [
+                ";",
+                ","
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "encodings": {
+            "items": {
+              "enum": [
+                "utf-8-sig",
+                "utf-8"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maxFileBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxUncompressedBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxCells": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxSheets": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxOutputBytes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "available",
+          "inputExtensions",
+          "delimiters",
+          "encodings",
+          "maxFileBytes",
+          "maxUncompressedBytes",
+          "maxCells",
+          "maxSheets",
+          "maxOutputBytes"
+        ],
+        "title": "SpreadsheetCapabilities",
+        "type": "object"
+      },
+      "ExcelCsvDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "sheetCount": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sourceSheetCount": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rowCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "archive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sheetCount",
+          "sourceSheetCount",
+          "rowCount",
+          "archive"
+        ],
+        "title": "ExcelCsvDetails",
+        "type": "object"
       }
     }
   },
@@ -1543,7 +1688,7 @@
   "paths": {
     "/api/v1/capabilities": {
       "get": {
-        "description": "Freies Objekt (Vertrag §4). Der Teil audio entspricht AudioCapabilities. Der Teil markdown entspricht MarkdownCapabilities. Der Teil pdfRotate entspricht PdfRotateCapabilities. Der Teil pdfSplit entspricht PdfSplitCapabilities. Der Teil pdfMerge entspricht PdfMergeCapabilities. Der Teil imagePdf entspricht ImagePdfCapabilities. Der Teil pdfImage entspricht PdfImageCapabilities.",
+        "description": "Freies Objekt (Vertrag §4). Der Teil audio entspricht AudioCapabilities. Der Teil markdown entspricht MarkdownCapabilities. Der Teil pdfRotate entspricht PdfRotateCapabilities. Der Teil pdfSplit entspricht PdfSplitCapabilities. Der Teil pdfMerge entspricht PdfMergeCapabilities. Der Teil imagePdf entspricht ImagePdfCapabilities. Der Teil pdfImage entspricht PdfImageCapabilities. Der Teil spreadsheet entspricht SpreadsheetCapabilities.",
         "operationId": "capabilities_api_v1_capabilities_get",
         "responses": {
           "200": {
