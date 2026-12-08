@@ -253,6 +253,10 @@ func (u Upload) resultRows(originalName string) ([]resultRow, error) {
 	if u.Tool == "pdf-to-image" {
 		return u.pdfImageRow(originalName)
 	}
+	if u.Tool == "excel-csv" {
+		row, err := excelCsvRow(originalName, u.Options)
+		return []resultRow{row}, err
+	}
 	if u.Tool == "markdown-pdf" {
 		return []resultRow{{ordinal: 0, mime: PDFMIME, name: CleanBase(originalName, PDFFallbackBase) + ".pdf"}}, nil
 	}

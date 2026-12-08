@@ -3,7 +3,7 @@
 Nur nach ``sandbox.isolate`` importieren (siehe ``cli``). Verhalten wie
 ``backend/app/worker/child.py``: Bild = ein Ergebnis; PDF = Analyse, danach
 jede Stufe aus dem Original, Teilfehler betreffen nur die jeweilige Stufe.
-Audio und Video = ein Ergebnis wie bei Bildern.
+Audio und Video = ein Ergebnis wie bei Bildern. Excel zu CSV = ein Ergebnis (CSV oder ZIP).
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from pathlib import Path
 from converter.errors import ProcessingError
 from converter.options import (
     AudioOptions,
+    ExcelCsvOptions,
     ImageOptions,
     ImagePdfOptions,
     MarkdownOptions,
@@ -33,6 +34,7 @@ from converter.processing.pdf.rotate import rotate
 from converter.processing.pdf_merge import pipeline as pdf_merge
 from converter.processing.pdfimage import pipeline as pdfimage
 from converter.processing.split import pipeline as split
+from converter.processing.spreadsheet import pipeline as spreadsheet
 from converter.processing.video import pipeline as video
 from converter.protocol import EventWriter, Request, ResultTarget
 from converter.rotate_options import PdfRotateOptions
@@ -140,6 +142,29 @@ def run_pdf_image(request: Request, options: PdfImageOptions, writer: EventWrite
     writer.result(target.id, details)
 
 
+def run_excel_csv(request: Request, options: ExcelCsvOptions, writer: EventWriter) -> None:
+    """Ein Ergebnis (CSV oder ZIP); Fortschritt in Arbeitsblättern."""
+    (target,) = request.results
+    writer.progress_encode()
+    last = 0.0
+
+    def progress(current: int, total: int) -> None:
+        nonlocal last
+        now = time.monotonic()
+        if current in {0, total} or now - last >= PROGRESS_INTERVAL:
+            last = now
+            writer.progress_encode_frames(current, total)
+
+    try:
+        details = spreadsheet.convert(
+            Path(request.source), Path(target.path), options, request.limits, progress
+        )
+    except Exception as exc:
+        _failure(writer, target, exc, "parse-failed")
+        return
+    writer.result(target.id, details)
+
+
 def run_pdf(request: Request, options: PdfOptions, writer: EventWriter) -> None:
     source = Path(request.source)
     limits = request.limits
@@ -230,5 +255,7 @@ def execute(request: Request, writer: EventWriter) -> None:
         run_pdf_image(request, options, writer)
     elif isinstance(options, VideoOptions):
         run_video(request, options, writer)
+    elif isinstance(options, ExcelCsvOptions):
+        run_excel_csv(request, options, writer)
     elif isinstance(options, PdfOptions):
         run_pdf(request, options, writer)

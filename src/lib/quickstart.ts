@@ -1,7 +1,8 @@
 /**
  * Typerkennung und Aktionswahl der Startseite. Gelesen werden nur die ersten Bytes jeder Datei,
  * Bilder, PDF, Audio und Video werden an der Signatur erkannt. Markdown benötigt eine passende Endung
- * und gültigen UTF-8-Text. Alles bleibt lokal und ohne Upload.
+ * und gültigen UTF-8-Text, Excel-Arbeitsmappen eine passende Endung (.xlsx, .xlsm) und die
+ * ZIP-Signatur. Alles bleibt lokal und ohne Upload.
  * Die Aktionen je Typ kommen aus dem Werkzeugkatalog.
  */
 import { availableTools, TOOL_ACTIONS, type Tool, type ToolCategory } from '../data/tools';
@@ -10,11 +11,12 @@ import { findPdfSignature } from './pdf/signature';
 import { AUDIO_SNIFF_BYTES, sniffAudio } from './audio/sniff';
 import { checkMarkdownFile } from './markdown';
 import { sniffVideo } from './video';
+import { isWorkbookHead } from './excel-csv';
 
-export type FileKind = 'image' | 'pdf' | 'audio' | 'video' | 'markdown';
+export type FileKind = 'image' | 'pdf' | 'audio' | 'video' | 'markdown' | 'spreadsheet';
 
 /** Gruppen in fester Reihenfolge der Anzeige. */
-export const FILE_KINDS: readonly FileKind[] = ['image', 'pdf', 'audio', 'video', 'markdown'];
+export const FILE_KINDS: readonly FileKind[] = ['image', 'pdf', 'audio', 'video', 'markdown', 'spreadsheet'];
 
 const KIND_INFO: Readonly<Record<FileKind, { label: string; category: ToolCategory }>> = {
   image: { label: 'Bild', category: 'bilder' },
@@ -22,6 +24,7 @@ const KIND_INFO: Readonly<Record<FileKind, { label: string; category: ToolCatego
   audio: { label: 'Audio', category: 'audio' },
   video: { label: 'Video', category: 'video' },
   markdown: { label: 'Markdown', category: 'pdf' },
+  spreadsheet: { label: 'Excel', category: 'daten' },
 };
 
 /** Anzeigename des Typs (Einzahl). */
@@ -38,12 +41,13 @@ export function detectKindFromHead(head: Uint8Array): FileKind | null {
   return null;
 }
 
-/** Prüft Kopfbytes; für Markdown zusätzlich die gesamte Quelle bis 2 MiB. Unlesbares bleibt unbekannt. */
+/** Prüft Kopfbytes (Excel zusätzlich die Endung); für Markdown die gesamte Quelle bis 2 MiB. Unlesbares bleibt unbekannt. */
 export async function detectFileKind(file: File): Promise<FileKind | null> {
   try {
     const head = new Uint8Array(await file.slice(0, AUDIO_SNIFF_BYTES).arrayBuffer());
     const signed = detectKindFromHead(head);
     if (signed) return signed;
+    if (isWorkbookHead(file.name, head)) return 'spreadsheet';
     return /\.(md|markdown)$/i.test(file.name) && (await checkMarkdownFile(file)).ok ? 'markdown' : null;
   } catch {
     return null;

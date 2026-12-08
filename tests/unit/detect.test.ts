@@ -26,6 +26,12 @@ describe('Formaterkennung', () => {
     expect((await detectFile(make('# Titel', 'notiz.txt'))).kind).toBeNull();
     expect((await detectFile(make('', 'leer.png'))).kind).toBeNull();
   });
+
+  it('erkennt Excel-Arbeitsmappen an Endung und ZIP-Signatur', async () => {
+    const zip = Uint8Array.of(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00);
+    expect(await detectFile(make(zip, 'Umsatz.xlsx'))).toMatchObject({ kind: 'spreadsheet', formatLabel: 'Excel', extensions: ['xlsx', 'xlsm'] });
+    expect((await detectFile(make(zip, 'archiv.zip'))).kind).toBeNull();
+  });
 });
 
 describe('Endungshinweis', () => {

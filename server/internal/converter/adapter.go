@@ -37,8 +37,11 @@ func (p *Processor) request(task jobs.Task) (Request, error) {
 		PdfImageMaxPixels: c.PdfImageMaxPixels, PdfRenderMaxPages: c.PdfRenderMaxPages,
 		AudioMaxInputBytes: c.AudioMaxInputBytes, AudioMaxDurationSeconds: c.AudioMaxDurationSeconds,
 		AudioMaxChannels: c.AudioMaxChannels, AudioMaxSampleRate: c.AudioMaxSampleRate,
-		AudioMaxOutputBytes: c.AudioMaxOutputBytes,
-		VideoMaxInputBytes:  c.VideoMaxInputBytes, VideoMaxDurationSeconds: c.VideoMaxDurationSeconds,
+		AudioMaxOutputBytes:      c.AudioMaxOutputBytes,
+		SpreadsheetMaxInputBytes: c.SpreadsheetMaxInputBytes, SpreadsheetMaxUncompressedBytes: c.SpreadsheetMaxUncompressedBytes,
+		SpreadsheetMaxCells: c.SpreadsheetMaxCells, SpreadsheetMaxSheets: c.SpreadsheetMaxSheets,
+		SpreadsheetMaxOutputBytes: c.SpreadsheetMaxOutputBytes,
+		VideoMaxInputBytes:        c.VideoMaxInputBytes, VideoMaxDurationSeconds: c.VideoMaxDurationSeconds,
 		VideoMaxEdge: c.VideoMaxEdge, VideoMaxOutputBytes: c.VideoMaxOutputBytes,
 	}
 	if limits.VideoMaxInputBytes == 0 {
@@ -64,6 +67,7 @@ func (p *Processor) request(task jobs.Task) (Request, error) {
 	if limits.PdfRenderMaxPages == 0 {
 		limits.PdfRenderMaxPages = 100
 	}
+	defaultSpreadsheetLimits(&limits)
 	req := Request{Source: task.InputPath, Options: task.Options, Limits: limits,
 		MemoryBytes: 1 << 30, Timeout: c.ImageTimeout, OutputLimit: c.ImageMaxOutputBytes}
 	for _, target := range task.Results {
@@ -109,6 +113,10 @@ func (p *Processor) request(task jobs.Task) (Request, error) {
 		req.Limits.PdfMaxResultsTotalBytes = budget
 		req.Timeout = c.PdfTimeout
 		req.OutputLimit = budget
+	}
+	if task.Tool == "excel-csv" {
+		// Ein Ergebnis (CSV oder ZIP); Laufzeit wie Bilder (Standard).
+		req.OutputLimit = limits.SpreadsheetMaxOutputBytes
 	}
 	if task.Tool == "audio-convert" {
 		req.Timeout = c.AudioTimeout

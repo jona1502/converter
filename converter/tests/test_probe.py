@@ -30,6 +30,7 @@ def test_cli_probe_reports_all_required_formats() -> None:
         "pdfImage": {"available": True},
         # Nur mit installiertem ffmpeg (Image, CI); sonst ehrlich false.
         "video": {"available": FFMPEG},
+        "spreadsheet": {"available": True},
         "audio": {
             "inputFormats": ["mp3", "wav", "flac", "ogg"],
             "outputFormats": ["mp3", "wav", "flac", "ogg"],

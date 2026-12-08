@@ -51,6 +51,10 @@ VIDEO_FORMATS: Final = ("mp4", "mp3", "wav")
 # Nur bei MP3 wirkt quality (LAME-VBR-Stufe); MP4 kodiert mit fester CRF.
 VIDEO_QUALITY_FORMATS: Final = ("mp3",)
 VIDEO_AUDIO_FORMATS: Final = ("mp3", "wav")
+EXCEL_CSV_TOOL: Final = "excel-csv"
+EXCEL_CSV_SHEETS: Final = ("first", "all")
+EXCEL_CSV_DELIMITERS: Final = (";", ",")
+EXCEL_CSV_ENCODINGS: Final = ("utf-8-sig", "utf-8")
 # 0,8 entspricht etwa LAME V2 bzw. Vorbis q8: transparent, aber kleiner als WAV.
 DEFAULT_AUDIO_QUALITY: Final = 0.8
 DEFAULT_QUALITY: Final = 0.85
@@ -168,6 +172,20 @@ class PdfImageOptions:
 
 
 @dataclass(frozen=True, slots=True)
+class ExcelCsvOptions:
+    """``first``: erstes Arbeitsblatt als CSV; ``all``: ZIP mit einer CSV je Blatt."""
+
+    sheets: str = "first"
+    delimiter: str = ";"
+    encoding: str = "utf-8-sig"
+    tool: str = EXCEL_CSV_TOOL
+
+    @property
+    def archive(self) -> bool:
+        return self.sheets == "all"
+
+
+@dataclass(frozen=True, slots=True)
 class VideoOptions:
     format: str
     quality: float = DEFAULT_AUDIO_QUALITY
@@ -189,6 +207,7 @@ JobOptions = (
     | ImagePdfOptions
     | PdfImageOptions
     | VideoOptions
+    | ExcelCsvOptions
 )
 
 
@@ -426,6 +445,21 @@ def _pdf_image(value: dict[str, object]) -> PdfImageOptions:
     return PdfImageOptions(format=output, dpi=dpi, pages=pages, quality=quality)
 
 
+def _excel_csv(value: dict[str, object]) -> ExcelCsvOptions:
+    raw = v.obj(
+        value,
+        required=("tool",),
+        optional=("sheets", "delimiter", "encoding"),
+        code=CODE,
+        where="options",
+    )
+    return ExcelCsvOptions(
+        sheets=_choice(raw, "sheets", EXCEL_CSV_SHEETS, "first"),
+        delimiter=_choice(raw, "delimiter", EXCEL_CSV_DELIMITERS, ";"),
+        encoding=_choice(raw, "encoding", EXCEL_CSV_ENCODINGS, "utf-8-sig"),
+    )
+
+
 def _video(value: dict[str, object]) -> VideoOptions:
     raw = v.obj(
         value, required=("tool", "format"), optional=("quality",), code=CODE, where="options"
@@ -467,4 +501,6 @@ def parse_options(value: object) -> JobOptions:
         return _pdf_image(value)
     if tool == VIDEO_TOOL:
         return _video(value)
+    if tool == EXCEL_CSV_TOOL:
+        return _excel_csv(value)
     raise v.fail(CODE, "tool: unknown")

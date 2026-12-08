@@ -23,6 +23,8 @@ export interface Capabilities {
   pdfImage?: ApiSchemas['PdfImageCapabilities'];
   /** Fehlt bei älteren Servern; dann ist video-convert nicht verfügbar. */
   video?: ApiSchemas['VideoCapabilities'];
+  /** Fehlt bei älteren Servern; dann ist excel-csv nicht verfügbar. */
+  spreadsheet?: ApiSchemas['SpreadsheetCapabilities'];
   tools?: Tool[];
 }
 const messages: Record<string, string> = {

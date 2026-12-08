@@ -79,8 +79,8 @@ func currentSchema(t *testing.T) string {
 			t.Fatalf("Referenzzeile fehlt: %s", line)
 		}
 	}
-	ref = strings.Replace(ref, alembicToolCheck+"\n", strings.Replace(audioToolCheck, "'audio-convert'::text", "'audio-convert'::text, 'markdown-pdf'::text, 'pdf-rotate'::text, 'pdf-split'::text, 'pdf-merge'::text, 'image-pdf'::text, 'pdf-to-image'::text, 'video-convert'::text", 1)+"\n", 1)
-	return strings.Replace(ref, alembicFormatCheck+"\n", strings.Replace(audioFormatCheck, "'ogg'::text", "'ogg'::text, 'markdown'::text, 'zip'::text, 'mp4'::text, 'mov'::text, 'm4v'::text, 'webm'::text, 'mkv'::text", 1)+"\n", 1)
+	ref = strings.Replace(ref, alembicToolCheck+"\n", strings.Replace(audioToolCheck, "'audio-convert'::text", "'audio-convert'::text, 'markdown-pdf'::text, 'pdf-rotate'::text, 'pdf-split'::text, 'pdf-merge'::text, 'image-pdf'::text, 'pdf-to-image'::text, 'video-convert'::text, 'excel-csv'::text", 1)+"\n", 1)
+	return strings.Replace(ref, alembicFormatCheck+"\n", strings.Replace(audioFormatCheck, "'ogg'::text", "'ogg'::text, 'markdown'::text, 'zip'::text, 'mp4'::text, 'mov'::text, 'm4v'::text, 'webm'::text, 'mkv'::text, 'xlsx'::text, 'xlsm'::text", 1)+"\n", 1)
 }
 
 // migrationsUpTo liefert die eingebetteten Migrationen mit Version <= n.
@@ -230,7 +230,7 @@ func TestLoadMigrations(t *testing.T) {
 	for _, m := range all {
 		got = append(got, m.Name)
 	}
-	want := []string{"initial_schema", "download_lease", "stale_attempts", "audio", "markdown", "pdf_rotate", "pdf_split", "pdf_merge", "image_pdf", "pdf_to_image", "video_convert"}
+	want := []string{"initial_schema", "download_lease", "stale_attempts", "audio", "markdown", "pdf_rotate", "pdf_split", "pdf_merge", "image_pdf", "pdf_to_image", "video_convert", "excel_csv"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("Migrationen = %v", got)
 	}
@@ -642,5 +642,27 @@ func TestMigration0011PreservesJobsAndAddsVideoConvert(t *testing.T) {
 	}
 	if err := insert("avi"); err == nil {
 		t.Fatal("unknown format accepted")
+	}
+}
+
+// 0012 erweitert Werkzeug- und Formatliste um excel-csv mit xlsx/xlsm.
+func TestMigration0012PreservesJobsAndAddsExcelCsv(t *testing.T) {
+	keep := append([][2]string{{"pdf-rotate", "pdf"}, {"pdf-split", "pdf"}, {"pdf-merge", "pdf"}, {"image-pdf", "zip"}, {"pdf-to-image", "pdf"}, {"video-convert", "mov"}}, keptTools...)
+	assertToolMigration(t, 12, "excel-csv", "xlsx", keep)
+	ctx := testContext(t)
+	pool, _ := testdb.NewPool(t)
+	if _, err := store.Migrate(ctx, pool, migrations.FS); err != nil {
+		t.Fatal(err)
+	}
+	seedJobs(t, ctx, pool)
+	insert := func(tool, format string) error {
+		_, err := pool.Exec(ctx, `INSERT INTO jobs (id,session_id,tool,state,options,input_name,input_size,input_format,input_sha256,input_storage_key,max_attempts,expires_at) VALUES (gen_random_uuid(),$1,$2,'queued','{}','test',1,$3,decode(repeat('ab',32),'hex'),'jobs/x/input',3,now()+interval '1 hour')`, sessionID, tool, format)
+		return err
+	}
+	if err := insert("excel-csv", "xlsm"); err != nil {
+		t.Fatal(err)
+	}
+	if err := insert("excel-csv", "xls"); err == nil {
+		t.Fatal("xls akzeptiert")
 	}
 }

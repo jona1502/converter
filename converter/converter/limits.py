@@ -39,6 +39,11 @@ class Limits:
     video_max_duration_seconds: int = 1800
     video_max_edge: int = 4096
     video_max_output_bytes: int = 1_073_741_824
+    spreadsheet_max_input_bytes: int = 20_971_520
+    spreadsheet_max_uncompressed_bytes: int = 209_715_200
+    spreadsheet_max_cells: int = 1_000_000
+    spreadsheet_max_sheets: int = 100
+    spreadsheet_max_output_bytes: int = 104_857_600
 
 
 def _camel(name: str) -> str:
@@ -52,7 +57,9 @@ FIELDS: Final = {_camel(item.name): item.name for item in fields(Limits)}
 
 def parse_limits(value: object) -> Limits:
     optional = {
-        name for name in FIELDS if name.startswith(("markdown", "imagePdf", "pdfRender", "video"))
+        name
+        for name in FIELDS
+        if name.startswith(("markdown", "imagePdf", "pdfRender", "video", "spreadsheet"))
     }
     raw = v.obj(
         value, required=FIELDS.keys() - optional, optional=optional, code=CODE, where="limits"

@@ -95,10 +95,11 @@ const (
 	ToolPDFMerge      Tool = "pdf-merge"
 	ToolImagePDF      Tool = "image-pdf"
 	ToolPDFToImage    Tool = "pdf-to-image"
+	ToolExcelCSV      Tool = "excel-csv"
 )
 
 func Tools() []Tool {
-	return []Tool{ToolImageConvert, ToolImageCompress, ToolImageResize, ToolPDFCompress, ToolAudioConvert, ToolMarkdownPDF, ToolPDFRotate, ToolPDFSplit, ToolPDFMerge, ToolImagePDF, ToolPDFToImage, ToolVideoConvert}
+	return []Tool{ToolImageConvert, ToolImageCompress, ToolImageResize, ToolPDFCompress, ToolAudioConvert, ToolMarkdownPDF, ToolPDFRotate, ToolPDFSplit, ToolPDFMerge, ToolImagePDF, ToolPDFToImage, ToolVideoConvert, ToolExcelCSV}
 }
 
 // IsImage: image-convert, image-compress und image-resize.
@@ -179,12 +180,14 @@ const (
 	InputFLAC     InputFormat = "flac"
 	InputOGG      InputFormat = "ogg"
 	InputZIP      InputFormat = "zip"
+	InputXLSX     InputFormat = "xlsx"
+	InputXLSM     InputFormat = "xlsm"
 )
 
 func InputFormats() []InputFormat {
 	return []InputFormat{InputJPEG, InputPNG, InputWebP, InputGIF, InputBMP, InputICO, InputAVIF, InputPDF,
 		InputMP3, InputWAV, InputFLAC, InputOGG, InputMarkdown, InputZIP,
-		InputMP4, InputMOV, InputM4V, InputWebM, InputMKV}
+		InputMP4, InputMOV, InputM4V, InputWebM, InputMKV, InputXLSX, InputXLSM}
 }
 
 // AudioFormat: Ein- und Ausgabeformate von audio-convert (Inline-Enum).

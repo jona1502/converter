@@ -8,10 +8,10 @@ export interface ApiSchemas {
   "ErrorResponse": { "error": ApiSchemas["ErrorDetail"]; "requestId": string };
   "FieldError": { "code": string; "path": string };
   "ImageOptions": { "background"?: string; "format": "jpeg" | "png" | "webp" | "bmp" | "ico" | "original"; "icoSizes"?: Array<16 | 32 | 48 | 64 | 128 | 256> | null; "quality"?: number; "resize"?: ApiSchemas["ResizeNone"] | ApiSchemas["ResizePercent"] | ApiSchemas["ResizeDimensions"] | ApiSchemas["ResizeMaxEdge"]; "tool": "image-convert" | "image-compress" | "image-resize" };
-  "InputFormat": "jpeg" | "png" | "webp" | "gif" | "bmp" | "ico" | "avif" | "pdf" | "mp3" | "wav" | "flac" | "ogg" | "markdown" | "zip" | "mp4" | "mov" | "m4v" | "webm" | "mkv";
+  "InputFormat": "jpeg" | "png" | "webp" | "gif" | "bmp" | "ico" | "avif" | "pdf" | "mp3" | "wav" | "flac" | "ogg" | "markdown" | "zip" | "mp4" | "mov" | "m4v" | "webm" | "mkv" | "xlsx" | "xlsm";
   "JobError": { "code": ApiSchemas["ProcessingErrorCode"] | ApiSchemas["ApiErrorCode"] };
   "JobInput": { "format": ApiSchemas["InputFormat"]; "height": number | null; "name": string; "size": number; "width": number | null };
-  "JobOptions": ApiSchemas["ImageOptions"] | ApiSchemas["PdfOptions"] | ApiSchemas["AudioOptions"] | ApiSchemas["MarkdownOptions"] | ApiSchemas["PdfRotateOptions"] | ApiSchemas["SplitOptions"] | ApiSchemas["PdfMergeOptions"] | ApiSchemas["ImagePdfOptions"] | ApiSchemas["PdfImageOptions"] | ApiSchemas["VideoOptions"];
+  "JobOptions": ApiSchemas["ImageOptions"] | ApiSchemas["PdfOptions"] | ApiSchemas["AudioOptions"] | ApiSchemas["MarkdownOptions"] | ApiSchemas["PdfRotateOptions"] | ApiSchemas["SplitOptions"] | ApiSchemas["PdfMergeOptions"] | ApiSchemas["ImagePdfOptions"] | ApiSchemas["PdfImageOptions"] | ApiSchemas["VideoOptions"] | ApiSchemas["ExcelCsvOptions"];
   "JobPhase": "analyze" | "variant" | "encode" | "save";
   "JobResultView": { "details": Record<string, unknown> | null; "downloadName": string; "downloadUrl": string | null; "error": ApiSchemas["JobError"] | null; "id": string; "level": ApiSchemas["PdfLevel"] | null; "mime": string; "size": number | null; "state": ApiSchemas["ResultState"] };
   "JobState": "queued" | "running" | "succeeded" | "partially_succeeded" | "failed" | "cancelled" | "expired";
@@ -27,7 +27,7 @@ export interface ApiSchemas {
   "ResizePercent": { "allowUpscale": boolean; "mode": "percent"; "percent": number };
   "ResultState": "pending" | "running" | "succeeded" | "failed" | "cancelled";
   "SessionResponse": { "created": boolean; "csrfToken": string; "expiresAt": string };
-  "Tool": "image-convert" | "image-compress" | "image-resize" | "pdf-compress" | "audio-convert" | "markdown-pdf" | "pdf-rotate" | "pdf-split" | "pdf-merge" | "image-pdf" | "pdf-to-image" | "video-convert";
+  "Tool": "image-convert" | "image-compress" | "image-resize" | "pdf-compress" | "audio-convert" | "markdown-pdf" | "pdf-rotate" | "pdf-split" | "pdf-merge" | "image-pdf" | "pdf-to-image" | "video-convert" | "excel-csv";
   "MarkdownOptions": { "orientation"?: "portrait" | "landscape"; "pageSize"?: "a4" | "letter"; "tool": "markdown-pdf" };
   "MarkdownCapabilities": { "available": boolean; "maxFileBytes": number; "maxOutputBytes": number; "maxPages": number };
   "MarkdownDetails": { "pageCount": number };
@@ -49,4 +49,7 @@ export interface ApiSchemas {
   "VideoOptions": { "format": "mp4" | "mp3" | "wav"; "quality"?: number; "tool": "video-convert" };
   "VideoCapabilities": { "available": boolean; "inputFormats": Array<"mp4" | "mov" | "m4v" | "webm" | "mkv">; "outputFormats": Array<"mp4" | "mp3" | "wav">; "qualityFormats": Array<"mp4" | "mp3" | "wav">; "defaultQuality": number; "maxFileBytes": number; "maxDurationSeconds": number; "maxEdge": number; "maxOutputBytes": number };
   "VideoDetails": { "format": "mp4" | "mp3" | "wav"; "durationSeconds": number; "remuxed": boolean };
+  "ExcelCsvOptions": { "delimiter"?: ";" | ","; "encoding"?: "utf-8-sig" | "utf-8"; "sheets"?: "first" | "all"; "tool": "excel-csv" };
+  "SpreadsheetCapabilities": { "available": boolean; "inputExtensions": Array<string>; "delimiters": Array<";" | ",">; "encodings": Array<"utf-8-sig" | "utf-8">; "maxFileBytes": number; "maxUncompressedBytes": number; "maxCells": number; "maxSheets": number; "maxOutputBytes": number };
+  "ExcelCsvDetails": { "sheetCount": number; "sourceSheetCount": number; "rowCount": number; "archive": boolean };
 }
