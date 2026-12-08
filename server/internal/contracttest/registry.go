@@ -31,6 +31,7 @@ func APITypes() *Types {
 	Enum(ts, "", apitypes.ImagePdfOrientations())
 	Enum(ts, "", apitypes.ImagePdfMargins())
 	Enum(ts, "", apitypes.PdfImageFormats())
+	Enum(ts, "", apitypes.VideoFormats())
 	Enum(ts, "", apitypes.CheckStatuses())
 	Enum(ts, "", apitypes.ReadyStatuses())
 	Enum(ts, "", []apitypes.ResizeMode{
@@ -78,6 +79,9 @@ func APITypes() *Types {
 		"PdfImageDetails":      reflect.TypeFor[apitypes.PdfImageDetails](),
 		"AudioCapabilities":    reflect.TypeFor[apitypes.AudioCapabilities](),
 		"AudioDetails":         reflect.TypeFor[apitypes.AudioDetails](),
+		"VideoOptions":         reflect.TypeFor[apitypes.VideoOptions](),
+		"VideoCapabilities":    reflect.TypeFor[apitypes.VideoCapabilities](),
+		"VideoDetails":         reflect.TypeFor[apitypes.VideoDetails](),
 		"ResizeNone":           reflect.TypeFor[apitypes.ResizeNone](),
 		"ResizePercent":        reflect.TypeFor[apitypes.ResizePercent](),
 		"ResizeDimensions":     reflect.TypeFor[apitypes.ResizeDimensions](),

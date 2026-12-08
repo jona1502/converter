@@ -196,6 +196,7 @@ type Capabilities struct {
 	PdfMerge   PdfMergeCapabilities `json:"pdfMerge"`
 	ImagePdf   ImagePdfCapabilities `json:"imagePdf"`
 	PdfImage   PdfImageCapabilities `json:"pdfImage"`
+	Video      VideoCapabilities    `json:"video"`
 }
 
 // AudioDetails: details eines audio-convert-Ergebnisses (OpenAPI-Komponente
