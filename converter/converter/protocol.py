@@ -22,7 +22,7 @@ Ereignisse: JSONL über stdout, kompakt, ASCII, jede Zeile < ``MAX_EVENT_BYTES``
 
     {"kind":"progress","phase":"encode"}                                  Bild, Audio
     {"kind":"progress","phase":"encode",
-     "progress":{"step":"encode","current":65536,"total":1323000}}        Audio, PDF zu Bild
+     "progress":{"step":"encode","current":65536,"total":1323000}}        Audio, PDF zu Bild, Video
     {"kind":"analysis","analysis":{...PdfAnalysis...}}                    PDF, genau einmal
     {"kind":"progress","phase":"variant",
      "progress":{"step":"variant","level":"high","current":3,"total":12}} PDF, gedrosselt
@@ -55,6 +55,7 @@ from converter.options import (
     PdfImageOptions,
     PdfMergeOptions,
     SplitOptions,
+    VideoOptions,
     parse_options,
 )
 from converter.rotate_options import PdfRotateOptions
@@ -99,6 +100,8 @@ RESULT_CODES: Final = frozenset(
         "duration-too-long",
         "unsupported-audio",
         "page-range-invalid",
+        "no-audio-stream",
+        "unsupported-video",
     }
 )
 # protocol-error/sandbox-failed sind intern: Go bildet sie auf worker-failed ab.
@@ -168,7 +171,8 @@ def _results(value: object, options: JobOptions) -> tuple[ResultTarget, ...]:
         | SplitOptions
         | PdfMergeOptions
         | ImagePdfOptions
-        | PdfImageOptions,
+        | PdfImageOptions
+        | VideoOptions,
     ):
         expected: list[str | None] = [None]
     else:
