@@ -9,6 +9,7 @@ import { AUDIO_FORMAT_INFO } from './audio/formats';
 import { AUDIO_SNIFF_BYTES, sniffAudio } from './audio/sniff';
 import { findPdfSignature } from './pdf/signature';
 import { detectFileKind, type FileKind } from './quickstart';
+import { sniffVideo, VIDEO_INPUT_INFO } from './video';
 
 export interface FileDetection {
   readonly kind: FileKind | null;
@@ -27,6 +28,8 @@ export function detectFromHead(head: Uint8Array): FileDetection {
   if (findPdfSignature(head) >= 0) return { kind: 'pdf', formatLabel: 'PDF', extensions: ['pdf'] };
   const audio = sniffAudio(head);
   if (audio) return { kind: 'audio', formatLabel: AUDIO_FORMAT_INFO[audio].label, extensions: AUDIO_FORMAT_INFO[audio].inputExtensions };
+  const video = sniffVideo(head);
+  if (video) return { kind: 'video', formatLabel: VIDEO_INPUT_INFO[video].label, extensions: VIDEO_INPUT_INFO[video].extensions };
   return NONE;
 }
 
