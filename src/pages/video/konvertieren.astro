@@ -1,0 +1,10 @@
+---
+import ToolPage from '../../components/site/ToolPage.astro';
+import VideoConverter from '../../components/tools/VideoConverter';
+---
+<ToolPage
+  toolId="video-konvertieren"
+  description="Videos (MP4, MOV, M4V, WebM, MKV) auf dem Server in MP4 mit H.264 und AAC umwandeln oder die Tonspur als MP3 oder WAV speichern. Verarbeitung auf dem Server nach ausdrücklichem Start."
+>
+  <VideoConverter client:load />
+</ToolPage>
