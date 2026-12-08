@@ -9,6 +9,7 @@ Stand: B01 (24.10.2026). Verbindlicher Vertrag zwischen Frontend (`src/lib/api/`
 - Fünf Werkzeuge: `image-convert`, `image-compress`, `image-resize`, `pdf-compress`, `audio-convert`.
 - Ein Bild = ein Auftrag mit genau einem Ergebnis. Eine PDF = ein Auftrag mit bis zu drei sequenziell erzeugten Ergebnissen (`high`, `balanced`, `small`). Eine Audiodatei = ein Auftrag mit genau einem Ergebnis.
 - Ein Video (`video-convert`, seit 2026-12) = ein Auftrag mit genau einem Ergebnis (MP4, MP3 oder WAV); siehe „Optionen Video“.
+- Eine Excel-Arbeitsmappe (`excel-csv`, seit 2026-12) = ein Auftrag mit genau einem Ergebnis (CSV oder ZIP); siehe „Optionen Excel zu CSV“.
 - Nicht im Umfang: Konten, Abos, Office, Videoschnitt und -download von Portalen, M4A/AAC, OCR, ZIP-Downloads, Moduswahlschalter Browser/Server, automatische Rückfälle zwischen Server und Browser.
 
 ## 2. Allgemeines
