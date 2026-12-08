@@ -33,13 +33,17 @@ function wav(name = 'ton.wav') {
 }
 
 const capabilities = {
-  tools: ['image-convert', 'image-compress', 'image-resize', 'pdf-compress', 'audio-convert'],
+  tools: ['image-convert', 'image-compress', 'image-resize', 'pdf-compress', 'audio-convert', 'excel-csv'],
   image: { inputFormats: ['png'], outputFormats: ['jpeg', 'png', 'webp', 'bmp', 'ico'], maxFileBytes: 52428800, maxPixels: 40000000, maxEdge: 16384 },
   pdf: { maxFileBytes: 100000000 },
   jobs: { ttlSeconds: 3600, maxActivePerSession: 3, maxBatchFiles: 30 },
   audio: {
     inputFormats: ['mp3', 'wav', 'flac', 'ogg'], outputFormats: ['mp3', 'wav', 'flac', 'ogg'], qualityFormats: ['mp3', 'ogg'],
     defaultQuality: 0.8, maxFileBytes: 104857600, maxDurationSeconds: 1800, maxChannels: 8, maxSampleRate: 192000, maxOutputBytes: 419430400,
+  },
+  spreadsheet: {
+    available: true, inputExtensions: ['xlsx', 'xlsm'], delimiters: [';', ','], encodings: ['utf-8-sig', 'utf-8'],
+    maxFileBytes: 20971520, maxUncompressedBytes: 209715200, maxCells: 1000000, maxSheets: 100, maxOutputBytes: 104857600,
   },
 };
 
@@ -93,9 +97,9 @@ const back = (page: Page) => action(page, '← Zur Dateiliste');
 test('Auswahl zeigt Titel, eine Dropzone und höchstens eine Textlinkliste statt Karten', async ({ page }) => {
   await open(page);
   await expect(heading(page)).toBeVisible();
-  await expect(picker(page)).toHaveAccessibleDescription(/Bilder, PDF, Audio und Markdown.*hochgeladen wird erst/s);
+  await expect(picker(page)).toHaveAccessibleDescription(/Bilder, PDF, Audio, Markdown.*Excel.*hochgeladen wird erst/s);
   await expect(page.locator('.drop-zone')).toHaveCount(1);
-  await expect(page.getByRole('navigation', { name: 'Werkzeuge im Überblick' }).getByRole('link')).toHaveText(['Bilder konvertieren', 'Bilder komprimieren', 'Bilder skalieren', 'Markdown zu PDF', 'PDF komprimieren', 'PDF drehen', 'PDF teilen', 'PDF zusammenführen', 'Bild zu PDF', 'PDF zu Bild', 'Audio konvertieren']);
+  await expect(page.getByRole('navigation', { name: 'Werkzeuge im Überblick' }).getByRole('link')).toHaveText(['Bilder konvertieren', 'Bilder komprimieren', 'Bilder skalieren', 'Markdown zu PDF', 'PDF komprimieren', 'PDF drehen', 'PDF teilen', 'PDF zusammenführen', 'Bild zu PDF', 'PDF zu Bild', 'Audio konvertieren', 'Excel zu CSV']);
   await expect(page.locator('.card, .card-link, .tool-card')).toHaveCount(0);
   const accept = await page.locator('input[type=file]').getAttribute('accept');
   for (const part of ['.png', '.pdf', 'application/pdf', '.mp3', '.flac']) expect(accept).toContain(part);
@@ -156,6 +160,23 @@ test('PDF: nur Komprimieren, Werkzeug übernimmt Datei ohne vorzeitigen Upload',
   await expect(page.getByText('Ausgewählte PDF')).toBeVisible();
   await expect(page.getByText('beispiel.pdf', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(action(page, 'Komprimieren')).toBeEnabled();
+  expect(uploads).toEqual([]);
+});
+
+test('Excel: ZIP-Signatur plus Endung öffnet Excel zu CSV ohne vorzeitigen Upload', async ({ page }) => {
+  const { uploads } = await open(page);
+  await choose(page, [
+    { name: 'Umsatz.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(100)]) },
+    { name: 'archiv.zip', mimeType: 'application/zip', buffer: Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(100)]) },
+  ]);
+  await expect(rows(page).nth(0)).toContainText('Excel-Arbeitsmappe erkannt');
+  await expect(rows(page).nth(1)).toContainText('Dateityp nicht erkannt');
+  await expect(output(page)).toHaveCount(0);
+  await action(page, 'CSV erstellen').click();
+  await expect(page).toHaveURL(/#excel-csv$/);
+  await expect(page.getByRole('heading', { name: 'Excel zu CSV', exact: true })).toBeVisible();
+  await expect(page.getByText('Umsatz.xlsx', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(action(page, 'CSV erstellen')).toBeEnabled();
   expect(uploads).toEqual([]);
 });
 
