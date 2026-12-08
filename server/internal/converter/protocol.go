@@ -46,6 +46,7 @@ var resultCodes = map[string]bool{
 	"memory-limit": true, "dimensions-too-large": true, "animated-unsupported": true,
 	"unsupported-type": true, "original-format-unsupported": true, "invalid-options": true,
 	"duration-too-long": true, "unsupported-audio": true, "page-range-invalid": true,
+	"no-audio-stream": true, "unsupported-video": true,
 }
 
 // internalFatal sind interne Codes, die nie in der API erscheinen.
@@ -79,6 +80,10 @@ type Limits struct {
 	AudioMaxChannels        int64 `json:"audioMaxChannels"`
 	AudioMaxSampleRate      int64 `json:"audioMaxSampleRate"`
 	AudioMaxOutputBytes     int64 `json:"audioMaxOutputBytes"`
+	VideoMaxInputBytes      int64 `json:"videoMaxInputBytes"`
+	VideoMaxDurationSeconds int64 `json:"videoMaxDurationSeconds"`
+	VideoMaxEdge            int64 `json:"videoMaxEdge"`
+	VideoMaxOutputBytes     int64 `json:"videoMaxOutputBytes"`
 }
 
 // DefaultLimits entspricht den Startwerten aus Vertrag §6.
@@ -99,6 +104,10 @@ func DefaultLimits() Limits {
 		AudioMaxChannels:        8,
 		AudioMaxSampleRate:      192_000,
 		AudioMaxOutputBytes:     419_430_400,
+		VideoMaxInputBytes:      524_288_000,
+		VideoMaxDurationSeconds: 1800,
+		VideoMaxEdge:            4096,
+		VideoMaxOutputBytes:     1_073_741_824,
 	}
 }
 
@@ -111,6 +120,7 @@ func (l Limits) valid() bool {
 		l.PdfMaxInputBytes, l.PdfMaxResultsTotalBytes, l.PdfImageMaxPixels,
 		l.AudioMaxInputBytes, l.AudioMaxDurationSeconds, l.AudioMaxChannels,
 		l.AudioMaxSampleRate, l.AudioMaxOutputBytes,
+		l.VideoMaxInputBytes, l.VideoMaxDurationSeconds, l.VideoMaxEdge, l.VideoMaxOutputBytes,
 	} {
 		if v < 1 || v > maxJSONInt {
 			return false
@@ -202,7 +212,7 @@ func (r Request) encode() ([]byte, error) {
 	if !pdf && len(r.Results) != 1 {
 		return nil, invalid("Bild/Audio hat genau ein Ergebnis")
 	}
-	if pdf && (r.isAudio() || r.isMarkdown() || r.isRotate() || r.isSplit() || r.isImagePdf() || r.isPdfMerge()) {
+	if pdf && (r.isAudio() || r.isMarkdown() || r.isRotate() || r.isSplit() || r.isImagePdf() || r.isPdfMerge() || r.isVideo()) {
 		return nil, invalid("Audio ohne Stufe")
 	}
 	ids, paths, levels := map[string]bool{}, map[string]bool{r.Source: true}, map[string]bool{}
