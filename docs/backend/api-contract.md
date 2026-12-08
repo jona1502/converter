@@ -223,6 +223,19 @@ Antwort `202` (bzw. `200` bei Replay): `Job` (Abschnitt 5) und `Location: /api/v
 - Details: `{ "pageCount", "sourcePageCount", "archive" }` (Komponente `PdfImageDetails`). Fortschritt: `progress` `{ "step": "encode", "current", "total" }` in Seiten.
 - Fehlercodes: `encrypted`, `parse-failed` (beschädigt oder Seite außerhalb des Dokuments), `dimensions-too-large` (Seite über 40 MP oder 16.383 px), `result-too-large` (zu viele Seiten oder Ergebnis über dem Budget), `timeout`, `memory-limit`. Ohne bestätigte Rundreise-Probe antwortet `POST /jobs` mit `503 service-unavailable`.
 
+#### Optionen Excel zu CSV
+
+```json
+{ "tool": "excel-csv", "sheets": "first", "delimiter": ";", "encoding": "utf-8-sig" }
+```
+
+- Eingabe: genau eine Arbeitsmappe `.xlsx` oder `.xlsm` (Endung plus ZIP-Container mit `[Content_Types].xml`); Eingabeformat im Auftrag `xlsx` bzw. `xlsm`. `.xls` und passwortgeschützte Mappen (OLE2) antworten `415 unsupported-type` mit eigener Meldung, eine deklarierte entpackte Größe über `capabilities.spreadsheet.maxUncompressedBytes` oder mehr als 10.000 Einträge `413 file-too-large`.
+- `sheets`: `first` (Standard) oder `all`; `delimiter`: `;` (Standard) oder `,`; `encoding`: `utf-8-sig` (Standard, mit BOM) oder `utf-8`. Gespeichert wird die vollständige kanonische Form.
+- `first` ergibt **eine CSV** (`text/csv`, `<stamm>.csv`), `all` **immer ein ZIP** (`application/zip`, `<stamm>-csv.zip`, je Arbeitsblatt `<bereinigter Blattname>.csv`, eindeutig ohne Groß-/Kleinschreibung). Das steht bei der Annahme fest.
+- Gelesen werden nur gespeicherte Zellwerte; Formeln und Makros werden nie ausgewertet. Zahlen ohne Gebietsschema, Datum/Zeit ISO 8601, Wahrheitswerte `TRUE`/`FALSE`, Zeilenende `\r\n`. Ein leeres Blatt ergibt eine leere Zeile.
+- Details: `{ "sheetCount", "sourceSheetCount", "rowCount", "archive" }` (Komponente `ExcelCsvDetails`). Fortschritt: `progress` `{ "step": "encode", "current", "total" }` in Arbeitsblättern.
+- Fehlercodes: `unsupported-type`, `encrypted`, `parse-failed` (beschädigt, DTD, kein Arbeitsblatt), `file-too-large` (Eingabe, entpackt, Blätter), `result-too-large` (Zellen, Zeilen, Spalten oder Ausgabe über `capabilities.spreadsheet`), `timeout`, `memory-limit`. Ohne bestätigte Rundreise-Probe antwortet `POST /jobs` mit `503 service-unavailable`.
+
 #### Optionen PDF
 
 ```json
@@ -332,6 +345,7 @@ cancelled ◀── cancel ─┘        jeder Zustand ──TTL──▶ expire
 - Bild: `{ "format", "width", "height", "sourceWidth", "sourceHeight", "upscaled", "transparencyFlattened", "qualityApplied" }`.
 - Audio: `{ "format", "durationSeconds", "sampleRate", "channels", "qualityApplied" }` (Komponente `AudioDetails`). `durationSeconds` ist die tatsächlich dekodierte Dauer (auf Millisekunden gerundet), `channels` die Kanalzahl des Ergebnisses. `input.width`/`input.height` bleiben bei Audio `null`.
 - PDF zu Bild: `{ "pageCount", "sourcePageCount", "archive" }` (Komponente `PdfImageDetails`); `pageCount` sind die gerenderten Seiten.
+- Excel zu CSV: `{ "sheetCount", "sourceSheetCount", "rowCount", "archive" }` (Komponente `ExcelCsvDetails`); `rowCount` sind die geschriebenen Zeilen über alle Blätter.
 - PDF-Variante: wie `PdfVariantResult` in `src/lib/pdf/types.ts` ohne `blob`: `originalSize`, `imagesRecompressed`, `imagesResized`, `imagesSkipped`, `imagesNotSmaller`, `streamsCompressed`, `objectsRemoved`, `notes[]` (Codes wie dort). `size` kann größer als die Eingabe sein; das wird offen angezeigt.
 
 ### `analysis` (PDF)
@@ -343,6 +357,7 @@ Wie `PdfAnalysis` in `src/lib/pdf/types.ts` (`fileSize`, `pdfVersion`, `pageCoun
 - Bild: `<stamm>-<suffix>.<ext>`; Suffix `konvertiert` (Konverter, nur wenn Zielformat = Eingabeformat, sonst ohne Suffix wie bisher), `komprimiert`, `skaliert`. Endungen `jpg`, `png`, `webp`, `bmp`, `ico`. Fallback-Stamm `bild`.
 - PDF: `<stamm>-<level>.pdf`, Fallback-Stamm `dokument`.
 - PDF zu Bild: Einzelbild `<stamm>-seite-<n>.<ext>` (`png`, `jpg`, `webp`), Archiv `<stamm>-bilder.zip`; Fallback-Stamm `dokument`.
+- Excel zu CSV: `<stamm>.csv` bzw. `<stamm>-csv.zip`; Fallback-Stamm `tabelle`.
 - Audio: `<stamm>.<ext>`, Suffix `-konvertiert` nur, wenn Zielformat = Eingabeformat (wie beim Bildkonverter). Endungen `mp3`, `wav`, `flac`, `ogg`; MIME `audio/mpeg`, `audio/wav`, `audio/flac`, `audio/ogg`. Fallback-Stamm `audio`.
 - Eindeutigkeit innerhalb eines Stapels (`a-2.webp`) stellt das Frontend über das `download`-Attribut her.
 
