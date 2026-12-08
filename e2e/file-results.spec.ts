@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { toAction, toSettings } from './helpers/steps';
 
 // API-Doubles belegen Darstellung und Lebenszyklus der Oberfläche, keine echte Kodierung.
 async function prepare(page: Page, width = 390) {
@@ -35,6 +36,7 @@ test('320px: vollständige lange Namen, beschriebene Auswahl und Fokus nach Entf
   await page.route('**/api/v1/jobs', route => { uploads++; return route.fulfill({ status: 500 }); });
   const name = `${'Dateiname-ohne-abgeschnittene-Information-'.repeat(5)}.png`;
   await page.locator('input[type=file]').setInputFiles([{ ...file, name }, file]);
+  await toAction(page);
   await expect(page.getByRole('button', { name: 'Konvertieren', exact: true })).toBeEnabled();
   const nameElement = page.getByText(name, { exact: true });
   const dimensions = await nameElement.evaluate(element => ({
@@ -59,6 +61,7 @@ for (const kind of ['smaller', 'equal', 'larger'] as const) {
     const size = kind === 'equal' ? file.buffer.length : kind === 'larger' ? file.buffer.length * 2 : Math.floor(file.buffer.length / 2);
     await page.route('**/api/v1/jobs', route => route.fulfill({ status: 202, json: result(size) }));
     await page.locator('input[type=file]').setInputFiles(file);
+    await toAction(page);
     await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
     const row = page.locator('.file-row');
     await expect(row.getByRole('link', { name: /Herunterladen/ })).toBeVisible();
@@ -80,6 +83,7 @@ test('Ablauf entfernt Download und benennt abgelaufenen Status', async ({ page }
   const expiresAt = new Date(await page.evaluate(() => Date.now()) + 5000).toISOString();
   await page.route('**/api/v1/jobs', route => route.fulfill({ status: 202, json: result(40, expiresAt) }));
   await page.locator('input[type=file]').setInputFiles(file);
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   await expect(page.locator('a[download]')).toHaveCount(1);
   await page.clock.fastForward(6000);
@@ -100,6 +104,7 @@ test('Queue, Verarbeitung und Reset zeigen echten Status ohne verspätetes Ergeb
     return route.fulfill({ json: { ...result(40), state: 'running', results: [] } });
   });
   await page.locator('input[type=file]').setInputFiles(file);
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   await expect(page.locator('.file-row .badge')).toContainText('Wartet auf Verarbeitung');
   await expect(page.locator('.file-row .badge')).toContainText('Wird verarbeitet');
@@ -122,6 +127,7 @@ test('Axe in leerer, fertiger und fehlerhafter Dateiliste; Teilfehler erhält er
     return calls === 1 ? route.fulfill({ status: 202, json: result(40) }) : route.fulfill({ status: 413, json: { error: { code: 'file-too-large' } } });
   });
   await page.locator('input[type=file]').setInputFiles(file);
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   await expect(page.locator('a[download]')).toHaveCount(1);
   expect((await axe()).violations).toEqual([]);
@@ -129,6 +135,7 @@ test('Axe in leerer, fertiger und fehlerhafter Dateiliste; Teilfehler erhält er
   await page.getByRole('button', { name: 'Alle entfernen', exact: true }).click();
   calls = 0;
   await page.locator('input[type=file]').setInputFiles([file, { ...file, name: 'zweite.png' }]);
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   await expect(page.locator('.file-row[data-status="error"]')).toHaveCount(1);
   await expect(page.locator('a[download]')).toHaveCount(1);
@@ -138,6 +145,7 @@ test('Axe in leerer, fertiger und fehlerhafter Dateiliste; Teilfehler erhält er
 
 test('ICO-Auswahl erklärt die erforderliche Mindestgröße an der Gruppe', async ({ page }) => {
   await prepare(page);
+  await toSettings(page);
   await page.getByLabel('Zielformat', { exact: true }).selectOption('ico');
   const sizes = page.getByRole('group', { name: 'ICO-Größen', exact: true });
   await expect(sizes).toHaveAccessibleDescription('Mindestens eine Größe ist erforderlich.');
@@ -167,6 +175,7 @@ test('Drop, gleiche Namen, Servergrenze und ungültige Signatur bleiben lokal pr
   await page.locator('input[type=file]').setInputFiles({ name: 'kaputt.png', mimeType: 'image/png', buffer: Buffer.from('kein Bild') });
   await expect(page.locator('.file-row')).toContainText('Nicht verwendbar');
   await expect(page.locator('.field-error')).toContainText('kein unterstütztes Bild');
+  await toAction(page);
   await expect(page.getByRole('button', { name: 'Konvertieren', exact: true })).toBeDisabled();
   expect(uploads).toBe(0);
 });
@@ -185,6 +194,7 @@ for (const action of ['Alle entfernen', 'Datei beispiel.png entfernen']) {
       responded = true;
     });
     await page.locator('input[type=file]').setInputFiles(file);
+    await toAction(page);
     await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
     await expect.poll(() => started).toBe(true);
     await expect(page.locator('.file-row .badge')).toContainText('Wird hochgeladen');
@@ -203,6 +213,7 @@ test('Serverausfall verhindert die Dateiauswahl und erklärt den Grund', async (
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('Der Verarbeitungsserver ist nicht verfügbar');
   await expect(page.getByRole('button', { name: 'Dateien auswählen', exact: true })).toBeDisabled();
+  await toAction(page);
   await expect(page.getByRole('button', { name: 'Konvertieren', exact: true })).toBeDisabled();
   await expect(page.getByText('Der Server unterstützt dieses Werkzeug nicht.', { exact: true })).toBeVisible();
 });

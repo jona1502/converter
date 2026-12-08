@@ -178,7 +178,7 @@ export default function QuickStart() {
   const ToolView = secondary ? TOOL_COMPONENTS[secondary.tool.id] : null;
   return (
     <>
-      <div hidden={Boolean(secondary)}>
+      <div hidden={Boolean(secondary)} className="page-container">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 pt-4 sm:pt-10">
           <div className="text-center">
             <h1 ref={headingRef} tabIndex={-1} className="page-title outline-none">Dateien umwandeln</h1>
@@ -230,10 +230,12 @@ export default function QuickStart() {
           <nav aria-label="Werkzeuge im Überblick" className="text-sm text-muted"><ul className="m-0 flex list-none flex-wrap justify-center gap-x-5 gap-y-1 p-0">{LINKED_TOOLS.map(tool => <li key={tool.id}><a href={tool.href} className="link inline-flex min-h-11 items-center">{tool.title}</a></li>)}</ul></nav>
         </div>
       </div>
-      {secondary && ToolView && <div className="flex flex-col gap-6">
-        <div><button type="button" className="btn btn-ghost" onClick={closeTool}>← Zur Dateiliste</button></div>
-        <div><h1 ref={secondaryHeadingRef} tabIndex={-1} className="page-title outline-none">{secondary.tool.title}</h1><p className="page-lead">{secondary.tool.lead}</p></div>
-        <div className="page-section mt-4 sm:mt-6"><Suspense fallback={<p role="status" className="hint">Werkzeug wird geladen …</p>}><ToolView initialFiles={secondary.files} /></Suspense></div>
+      {secondary && ToolView && <div className="page-container page-container-tool flex flex-col gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0"><h1 ref={secondaryHeadingRef} tabIndex={-1} className="page-title page-title-tool outline-none">{secondary.tool.title}</h1><p className="page-lead page-lead-tool">{secondary.tool.lead}</p></div>
+          <button type="button" className="btn btn-ghost btn-sm shrink-0" onClick={closeTool}>← Zur Dateiliste</button>
+        </div>
+        <div className="page-section page-section-tool"><Suspense fallback={<p role="status" className="hint">Werkzeug wird geladen …</p>}><ToolView initialFiles={secondary.files} /></Suspense></div>
       </div>}
     </>
   );

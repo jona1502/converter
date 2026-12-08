@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {Buffer} from 'node:buffer';
+import {toAction} from './helpers/steps';
 const capabilities={image:{inputFormats:['png'],outputFormats:['jpeg','png','webp','bmp','ico'],maxFileBytes:52428800,maxPixels:40000000,maxEdge:16384},pdf:{maxFileBytes:100000000},jobs:{ttlSeconds:3600,maxActivePerSession:3,maxBatchFiles:30}};
 async function prepare(page:import('@playwright/test').Page){
  await page.route('**/api/v1/capabilities',route=>route.fulfill({json:capabilities}));
@@ -7,6 +8,7 @@ async function prepare(page:import('@playwright/test').Page){
  await page.goto('/bilder/konvertieren');await expect(page.getByRole('button',{name:'Dateien auswählen',exact:true})).toBeEnabled();
  const bytes=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=32;c.height=24;return Array.from(atob(c.toDataURL().split(',')[1]!),s=>s.charCodeAt(0));});
  await page.locator('input[type=file]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from(bytes)});
+ await toAction(page);
 }
 test('429 respektieren, Idempotenzschlüssel und Optionen bei Wiederholung bewahren',async({page})=>{
  await prepare(page);const keys:string[]=[];const bodies:string[]=[];

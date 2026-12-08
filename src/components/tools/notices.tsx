@@ -7,16 +7,16 @@ import type { SupportState } from './useImageBatch';
 /** Allgemeiner Hinweis zu Metadaten und animierten Bildern. */
 export function ImageProcessingNotice() {
   return (
-    <div className="notice notice-info text-sm">
-      <p className="notice-title">Metadaten und Animation</p>
-      <p className="mt-1">
+    <details className="info-details">
+      <summary>Metadaten und Animation</summary>
+      <p>
         Jedes Bild wird neu kodiert. Dabei werden Metadaten wie EXIF-Daten (einschließlich einer GPS-Position) und
         eingebettete Farbprofile entfernt oder verändert. Eine vollständige Entfernung von Metadaten ist nicht gewährleistet. Animierte Bilder werden nicht unterstützt und abgelehnt.{' '}
         <a href="/lokale-verarbeitung" className="link">
           Mehr zur Dateiverarbeitung
         </a>
       </p>
-    </div>
+    </details>
   );
 }
 
@@ -32,17 +32,17 @@ function useRetention(): string {
   return text;
 }
 
-export function BrowserSupportNotice({ support }: { support: Pick<SupportState, 'status'> & { readonly reason?: 'apis' | 'encoder' } }) {
+export function BrowserSupportNotice({ support, unavailable }: { support: Pick<SupportState, 'status'> & { readonly reason?: 'apis' | 'encoder' }; readonly unavailable?: string }) {
   const retention = useRetention();
   if (support.status !== 'unsupported') return (
-    <div className="notice notice-info">
-      <p className="notice-title">Upload und Speicherung</p>
-      <p className="mt-1">Erst nach ausdrücklichem Start werden Ihre Dateien auf den Server hochgeladen. Dateien und Ergebnisse werden temporär gespeichert und {retention ? `nach ${retention}` : 'nach Ablauf'} automatisch gelöscht. Entfernen oder Zurücksetzen fordert die frühere Löschung an.</p>
-    </div>
+    <p className="upload-note">
+      <span className="upload-note-title">Upload und Speicherung. </span>Erst nach ausdrücklichem Start werden Ihre Dateien auf den Server hochgeladen. Dateien und Ergebnisse werden temporär gespeichert und {retention ? `nach ${retention}` : 'nach Ablauf'} automatisch gelöscht. Entfernen oder Zurücksetzen fordert die frühere Löschung an.
+    </p>
   );
   return (
     <div className="notice notice-error" role="alert">
       <p className="notice-title">Der Verarbeitungsserver ist nicht verfügbar.</p>
+      {unavailable && <p className="mt-1">{unavailable}</p>}
       <p className="mt-1">
         {support.reason === 'apis'
           ? 'Der Verarbeitungsserver ist derzeit nicht erreichbar.'
@@ -56,9 +56,9 @@ export function BrowserSupportNotice({ support }: { support: Pick<SupportState, 
 /** Hinweis zu Tags, Cover, nicht unterstützten Formaten und Grenzen des Audiowerkzeugs. */
 export function AudioProcessingNotice({ maxFileBytes, maxDurationSeconds }: { maxFileBytes: number; maxDurationSeconds: number }) {
   return (
-    <div className="notice notice-info text-sm">
-      <p className="notice-title">Tags, Cover und Grenzen</p>
-      <p className="mt-1">
+    <details className="info-details">
+      <summary>Tags, Cover und Grenzen</summary>
+      <p>
         Jede Datei wird neu kodiert. Tags und Metadaten wie Titel, Interpret und Album sowie eingebettete Cover gehen
         dabei verloren. Die Abtastrate bleibt erhalten. M4A und AAC werden nicht unterstützt. Je Datei sind höchstens{' '}
         {formatDurationLimit(maxDurationSeconds)} Spieldauer und {formatBytes(maxFileBytes)} erlaubt.{' '}
@@ -66,6 +66,6 @@ export function AudioProcessingNotice({ maxFileBytes, maxDurationSeconds }: { ma
           Mehr zur Dateiverarbeitung
         </a>
       </p>
-    </div>
+    </details>
   );
 }

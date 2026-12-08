@@ -6,8 +6,7 @@ import QuickStart from '../components/home/QuickStart';
   title="Dateien umwandeln"
   description="Datei ablegen, Typ im Browser erkennen und passende Aktion wählen: Bilder konvertieren, komprimieren oder skalieren, PDF komprimieren, Audio konvertieren. Verarbeitung auf dem Server nach ausdrücklichem Start."
 >
-  <div class="page-container">
-    {/* client:load: Die Dropzone ist der Hauptinhalt der Seite und soll sofort bedienbar sein. */}
-    <QuickStart client:load />
-  </div>
+  {/* client:load: Die Dropzone ist der Hauptinhalt der Seite und soll sofort bedienbar sein.
+      Den Seitenrahmen setzt QuickStart selbst: schmal für Dateiliste, breit für das Werkzeug. */}
+  <QuickStart client:load />
 </BaseLayout>

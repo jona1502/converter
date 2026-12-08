@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type ImageFormat, type ProcessOptions } from '../../lib/image';
 import { formatBytes } from '../../lib/format';
-import { ActionBar } from './ActionBar';
+import { ActionBar, ResultsActions } from './ActionBar';
 import { DropZone } from './DropZone';
 import { FileList } from './FileList';
 import { acceptAttribute, INPUT_FORMATS, formatList } from './formats';
@@ -47,14 +47,17 @@ export default function ImageCompressor({ initialFiles }: ToolProps) {
   };
   useInitialFiles(batch.support.status === 'ready', initialFiles, handleFiles);
   const reset = () => { batch.reset(); setLimitMessage(''); setProcessedKey(null); buttonRef.current?.focus(); };
-  return <div className="flex flex-col gap-8">
+  return <div className="flex flex-col gap-4">
     <BrowserSupportNotice support={batch.support} />
     <ToolWorkspace
+      fileCount={batch.counts.total}
+      ready={batch.counts.checking === 0 && batch.counts.processable > 0}
+      selectionButtonRef={buttonRef}
+      resultsActions={<ResultsActions onReset={reset} total={batch.counts.total} zipHref={batch.zipUrl} />}
       selection={<>
         <DropZone accept={acceptAttribute(INPUT_FORMATS)} disabled={!encode} buttonRef={buttonRef} onFiles={handleFiles}>
           <p>{formatList(INPUT_FORMATS)}; nur unbewegte Bilder. Höchstens {batch.limits.maxFiles} Dateien, je {formatBytes(batch.limits.maxFileBytes)} und {(batch.limits.maxPixels / 1_000_000).toLocaleString('de-DE')} Megapixel.</p>
         </DropZone>
-        {limitMessage && <p role="alert" className="notice notice-error">{limitMessage}</p>}
       </>}
       settings={<>
         <FormatSelect value={format} onChange={setFormat} support={encode} formats={OUTPUTS} />
@@ -67,12 +70,15 @@ export default function ImageCompressor({ initialFiles }: ToolProps) {
         </div>
       </>}
       actionTitle="Komprimieren"
-      action={<ActionBar processLabel="Komprimieren" counts={batch.counts} progress={batch.progress} isProcessing={batch.isProcessing} disabledReason={reason} zipHref={batch.zipUrl}
-        onReset={reset} onProcess={() => { setProcessedKey(key); void batch.processAll(options, 'komprimiert'); }} />}
+      action={<ActionBar processLabel="Komprimieren" counts={batch.counts} progress={batch.progress} isProcessing={batch.isProcessing} disabledReason={reason}
+        onProcess={() => { setProcessedKey(key); void batch.processAll(options, 'komprimiert'); }} />}
       resultsHeadingId={heading}
-      resultNotice={processedKey !== null && processedKey !== key && batch.counts.done > 0 && (
-        <p className="notice notice-warn">Einstellungen geändert. Diese Ergebnisse stammen aus den vorherigen Einstellungen. Erneut komprimieren, um die Ergebnisse zu aktualisieren.</p>
-      )}
+      resultNotice={<>
+        {limitMessage && <p role="alert" className="notice notice-error">{limitMessage}</p>}
+        {processedKey !== null && processedKey !== key && batch.counts.done > 0 && (
+          <p className="notice notice-warn">Einstellungen geändert. Diese Ergebnisse stammen aus den vorherigen Einstellungen. Erneut komprimieren, um die Ergebnisse zu aktualisieren.</p>
+        )}
+      </>}
       results={<FileList entries={batch.entries} onRemove={batch.remove} onEmptied={() => buttonRef.current?.focus()} labelledBy={heading} />}
     />
     <p aria-live="polite" className="sr-only">{batch.counts.total} Dateien, {batch.counts.checking} werden geprüft, {batch.counts.done} fertig, {batch.counts.failed + batch.counts.invalid} mit Fehler.</p>

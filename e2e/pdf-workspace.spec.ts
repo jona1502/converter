@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import { expect, test, type Page } from '@playwright/test';
 import type { Job, JobResult } from '../src/lib/api/client';
 import AxeBuilder from '@axe-core/playwright';
+import { toAction, toSelection } from './helpers/steps';
 
 // Diese API-Fixtures prüfen die Oberfläche, nicht die echte PDF-Verarbeitung.
 async function prepare(page: Page) {
@@ -43,20 +44,25 @@ for (const width of [320, 1440]) {
     let uploads = 0;
     page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/jobs')) uploads++; });
     const action = page.getByRole('button', { name: 'Komprimieren', exact: true });
+    await toAction(page);
     await expect(action).toBeDisabled();
+    await toSelection(page);
     await select(page);
-    await expect(action).toBeEnabled();
+    // Die gültige PDF führt zu den Einstellungen; der Start liegt getrennt davon in Schritt 3.
     const headings = await page.locator('main h2').allTextContents();
-    expect(headings.map(text => text.trim().charAt(0))).toEqual(['1', '2', '3', '4']);
-    const selection = page.getByRole('region', { name: '1. PDF auswählen', exact: true });
-    await expect(selection).toContainText('20 KB');
-    await expect(selection.getByRole('button', { name: 'Komprimieren', exact: true })).toHaveCount(0);
+    expect(headings.map(text => text.trim())).toEqual(['1. PDF auswählen', '2. Einstellungen', '3. PDF komprimieren', 'Dateien und Ergebnisse']);
+    await expect(page.getByRole('region', { name: 'Dateien und Ergebnisse', exact: true })).toContainText('20 KB');
     await expect(page.getByRole('region', { name: '2. Einstellungen', exact: true })).toContainText('Hohe Qualität');
+    await expect(action).toHaveCount(0);
+    await toAction(page);
+    await expect(action).toBeEnabled();
+    await expect(page.getByRole('region', { name: '2. Einstellungen', exact: true })).toHaveCount(0);
     expect(uploads).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await page.getByRole('button', { name: 'Zurücksetzen', exact: true }).click();
-    await expect(action).toBeDisabled();
     await expect(page.getByRole('button', { name: 'PDF auswählen', exact: true })).toBeFocused();
+    await toAction(page);
+    await expect(action).toBeDisabled();
   });
 }
 
@@ -67,8 +73,9 @@ test('laufende PDF zeigt Analyse und fertige Varianten, Teilfehler bleiben der V
   let current = job('running', [finishedHigh, variant('balanced', 'running'), variant('small', 'pending')]);
   await page.route('**/api/v1/jobs', route => route.fulfill({ status: 202, json: current }));
   await page.route('**/api/v1/jobs/pdf-workspace', route => route.fulfill({ json: current }));
+  await toAction(page);
   await page.getByRole('button', { name: 'Komprimieren', exact: true }).click();
-  const results = page.getByRole('region', { name: '4. Dateien und Ergebnisse', exact: true });
+  const results = page.getByRole('region', { name: 'Dateien und Ergebnisse', exact: true });
   await expect(results.getByRole('heading', { name: 'Analyse', level: 3, exact: true })).toBeVisible();
   await expect(results).toContainText('Digitale Signaturen');
   await expect(results).toContainText('Bilder verarbeitet: 1 von 2');
@@ -105,6 +112,7 @@ test('Abbrechen bewahrt fertige Downloads und beendet wartende Varianten', async
     current = job('cancelled', [finishedHigh, variant('balanced', 'cancelled'), variant('small', 'cancelled')], { cancelRequested: true });
     return route.fulfill({ status: 204 });
   });
+  await toAction(page);
   await page.getByRole('button', { name: 'Komprimieren', exact: true }).click();
   const cancellation = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/pdf-workspace/cancel'));
   await page.getByRole('button', { name: 'Abbrechen', exact: true }).click();
@@ -131,6 +139,7 @@ test('Reset löscht den Auftrag und lässt eine verspätete Pollantwort nicht wi
     await route.fulfill({ json: job('succeeded', [variant('high', 'succeeded', { size: 10000, downloadUrl: '/api/v1/jobs/pdf-workspace/results/high' })]) });
     answered = true;
   });
+  await toAction(page);
   await page.getByRole('button', { name: 'Komprimieren', exact: true }).click();
   await expect.poll(() => polling).toBe(true);
   const deletion = page.waitForRequest(request => request.method() === 'DELETE' && request.url().endsWith('/pdf-workspace'));
@@ -141,6 +150,7 @@ test('Reset löscht den Auftrag und lässt eine verspätete Pollantwort nicht wi
   await expect(page.getByRole('button', { name: 'PDF auswählen', exact: true })).toBeFocused();
   await expect(page.locator('a[download]')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Analyse', level: 3, exact: true })).toHaveCount(0);
+  await toAction(page);
   await expect(page.getByRole('button', { name: 'Komprimieren', exact: true })).toBeDisabled();
 });
 
@@ -154,6 +164,7 @@ test('Ablauf wird angekündigt, entfernt alle Downloads und erlaubt einen neuen 
     variant('small', 'succeeded', { size: 10000, downloadUrl: '/api/v1/jobs/pdf-workspace/results/small' }),
   ]);
   await page.route('**/api/v1/jobs', route => route.fulfill({ status: 202, json: finished }));
+  await toAction(page);
   await page.getByRole('button', { name: 'Komprimieren', exact: true }).click();
   await expect(page.locator('a[download]')).toHaveCount(3);
   await expect(page.getByRole('region', { name: 'Hohe Qualität', exact: true })).toContainText('Keine Einsparung');
@@ -178,6 +189,7 @@ test('leere, fertige und verschlüsselt abgelehnte PDF-Zustände haben keine Axe
   ], { analysis: { pageCount: 1, images: { total: 0, recompressible: 0 } } });
   await page.route('**/api/v1/jobs', route => route.fulfill({ status: 202, json: current }));
   await page.route('**/api/v1/jobs/pdf-workspace', route => route.fulfill({ status: 204 }));
+  await toAction(page);
   await page.getByRole('button', { name: 'Komprimieren', exact: true }).click();
   await expect(page.locator('a[download]')).toHaveCount(3);
   await expect(page.getByText('Keine neu kodierbaren Bilder gefunden.', { exact: false })).toBeVisible();
@@ -185,6 +197,7 @@ test('leere, fertige und verschlüsselt abgelehnte PDF-Zustände haben keine Axe
   await page.getByRole('button', { name: 'Zurücksetzen', exact: true }).click();
   await select(page);
   current = job('failed', [], { analysis: null, error: { code: 'encrypted' } });
+  await toAction(page);
   await page.getByRole('button', { name: 'Komprimieren', exact: true }).click();
   await expect(page.locator('p.notice-error')).toContainText('Verschlüsselte PDFs');
   await expect(page.locator('a[download]')).toHaveCount(0);

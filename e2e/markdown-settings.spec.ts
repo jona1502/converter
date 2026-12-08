@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { expect, test, type Request } from '@playwright/test';
+import { toAction, toSettings } from './helpers/steps';
 
 // API-Doubles belegen Einstellungen und gesendete Optionen, keine echte PDF-Erzeugung.
 
@@ -31,11 +32,13 @@ test('Seitenformat und Ausrichtung werden gesendet und im Ergebnis genannt', asy
   await page.route('**/api/v1/jobs', route => { requests.push(route.request()); return route.fulfill({ status: 202, json: job() }); });
   await page.goto('/pdf/markdown');
   await expect(page.getByRole('button', { name: 'Dateien auswählen', exact: true })).toBeEnabled();
+  await toSettings(page);
   await expect(page.getByRole('radio', { name: 'A4', exact: true })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Hochformat', exact: true })).toBeChecked();
   await page.getByRole('radio', { name: 'US Letter', exact: true }).check();
   await page.getByRole('radio', { name: 'Querformat', exact: true }).check();
   await page.locator('input[type=file]').setInputFiles({ name: 'dokument.md', mimeType: 'text/markdown', buffer: Buffer.from('# Titel\n') });
+  await toAction(page);
   await page.getByRole('button', { name: 'PDF erstellen', exact: true }).click();
   const result = page.locator('.file-row').getByRole('group', { name: 'Ergebnis', exact: true });
   await expect(result).toContainText('US Letter-Querformat');

@@ -184,7 +184,7 @@ export function EntryRow<E extends FileEntry>({ entry, onRemove, removeButtonRef
   const status = position ? { ...base, label: `Wartet auf Verarbeitung (Platz ${position})` } : base;
   return (
     <li className="file-row" data-status={entry.status}>
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
           <h3 className="file-name whitespace-normal break-all" title={entry.name}>
             {entry.name}
@@ -202,7 +202,7 @@ export function EntryRow<E extends FileEntry>({ entry, onRemove, removeButtonRef
         <button
           ref={removeButtonRef}
           type="button"
-          className="btn btn-ghost shrink-0"
+          className="btn btn-ghost btn-sm shrink-0"
           aria-label={`Datei ${entry.name} entfernen`}
           onClick={() => onRemove(entry.id)}
         >

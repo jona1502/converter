@@ -211,3 +211,66 @@ test('Breitenwechsel von Desktop auf mobil: Navigation hinter dem Menü-Button, 
   for (const tool of tools) await expect(link(page, tool.label)).toBeVisible();
   await noOverflow(page);
 });
+
+// Kompakte Kopfzeile: Auslöser stehen einzeilig, Dropdowns bleiben im Fenster, darunter gilt das mobile Menü.
+for (const width of [1024, 1440, 1897]) {
+  test.describe(`Kopfzeile (${width} px)`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test('jeder Auslöser steht in einer Zeile, ohne horizontalen Überlauf', async ({ page }) => {
+      await page.goto('/');
+      await expect(menuButton(page)).toBeHidden();
+      for (const name of groups) {
+        const trigger = group(page, name);
+        await expect(trigger).toBeVisible();
+        // Zeilen des Textknotens zählen: ein Umbruch ergäbe mehrere Zeilenoberkanten.
+        const lines = await trigger.evaluate(element => {
+          const tops = new Set<number>();
+          for (const node of Array.from(element.childNodes)) {
+            if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            for (const rect of Array.from(range.getClientRects())) if (rect.width > 0) tops.add(Math.round(rect.top));
+          }
+          return tops.size;
+        });
+        expect(lines, `${name}: Zeilen`).toBe(1);
+        const box = await trigger.boundingBox();
+        expect(box!.x).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      }
+      await noOverflow(page);
+    });
+
+    test('jedes Dropdown liegt vollständig im Fenster', async ({ page }) => {
+      await page.goto('/');
+      for (const name of groups) {
+        const trigger = group(page, name);
+        await trigger.click();
+        await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        const panel = page.locator(`#${await trigger.getAttribute('aria-controls')}`);
+        await expect(panel).toBeVisible();
+        const box = await panel.boundingBox();
+        expect(box!.x, `${name}: links`).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width, `${name}: rechts`).toBeLessThanOrEqual(width);
+        await noOverflow(page);
+        await trigger.click();
+        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      }
+    });
+  });
+}
+
+test.describe('Kopfzeile (1023 px)', () => {
+  test.use({ viewport: { width: 1023, height: 900 } });
+
+  test('unterhalb von 1024 px gilt der Menü-Button statt der Auslöser', async ({ page }) => {
+    await page.goto('/');
+    await expect(menuButton(page)).toBeVisible();
+    for (const name of groups) await expect(group(page, name)).toBeHidden();
+    await menuButton(page).click();
+    await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'true');
+    for (const tool of tools) await expect(link(page, tool.label)).toBeVisible();
+    await noOverflow(page);
+  });
+});

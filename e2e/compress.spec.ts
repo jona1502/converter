@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { test, expect, type Page } from '@playwright/test';
+import { toAction, toSettings } from './helpers/steps';
 
 // Ergebnisgruppe mit Format und Maßen (FileList: Gruppen „Original“ und „Ergebnis“).
 const resultGroup = (page: Page, format: string, dimensions: string) =>
@@ -21,15 +22,20 @@ test('Komprimieren zeigt echte Ergebnisse, PNG-Hinweis und optionale Verkleineru
   await expect(page.getByText(/PNG wird nur neu kodiert/)).toBeVisible();
   await page.getByLabel('Maximale Kantenlänge (optional)', { exact: true }).fill('80');
   const button = page.getByRole('button', { name: 'Komprimieren', exact: true });
+  await toAction(page);
   await expect(button).toBeEnabled(); await button.click();
   await expect(page.locator('a[download="foto-komprimiert.png"]')).toBeVisible();
   await expect(resultGroup(page, 'PNG', '80 × 40 px')).toBeVisible();
+  await toSettings(page);
   await page.getByLabel('Zielformat', { exact: true }).selectOption('jpeg');
   await expect(page.getByRole('slider', { name: 'Qualität', exact: true })).toBeVisible();
   await expect(page.getByText(/Einstellungen geändert/)).toBeVisible();
+  await toAction(page);
   await button.click();
   await expect(page.locator('a[download="foto-komprimiert.jpg"]')).toBeVisible();
+  await toSettings(page);
   await page.getByLabel('Maximale Kantenlänge (optional)', { exact: true }).fill('0');
+  await toAction(page);
   await expect(button).toBeDisabled();
   await page.getByRole('button', { name: 'Alle entfernen', exact: true }).click();
   await expect(page.locator('.file-row')).toHaveCount(0);

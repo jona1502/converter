@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { Buffer } from 'node:buffer';
 import { readdir, readFile } from 'node:fs/promises';
 import { PDFDocument, StandardFonts } from '@cantoo/pdf-lib';
+import { toAction } from './helpers/steps';
 
 const tools = [
   { path: '/bilder/konvertieren', action: 'Konvertieren', pdf: false },
@@ -80,6 +81,7 @@ for (const tool of tools) {
     const input=await fixture(page,tool.pdf);
     await page.locator('input[type=file]').setInputFiles(input);
     const action=page.getByRole('button',{name:tool.action,exact:true});
+    await toAction(page);
     await expect(action).toBeEnabled();
     expect(network.requests.filter(r=>r.method==='POST')).toHaveLength(0);
     await action.click();
@@ -117,6 +119,7 @@ for (const tool of tools) {
     else{for(let i=0;i<30&&!await picker.evaluate(e=>e===document.activeElement);i++)await page.keyboard.press('Tab');}
     await expect(picker).toBeFocused();
     const chooser=page.waitForEvent('filechooser');await page.keyboard.press('Enter');await(await chooser).setFiles(await fixture(page,tool.pdf));
+    await toAction(page);
     await page.getByRole('button',{name:tool.action,exact:true}).click();
     await expect(page.locator('a[download]')).toHaveCount(tool.pdf?3:1,{timeout:60000});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

@@ -9,7 +9,7 @@ import {
   imagePdfPageLabel,
   type ImagePdfSettings,
 } from '../../lib/imagepdf';
-import { ActionBar } from './ActionBar';
+import { ActionBar, ResultsActions } from './ActionBar';
 import { DropZone } from './DropZone';
 import { formatDimensions, MetadataGroup } from './FileList';
 import { formatLabel } from './formats';
@@ -17,6 +17,9 @@ import { BrowserSupportNotice } from './notices';
 import { ToolWorkspace } from './ToolWorkspace';
 import { useImagePdfBatch, type ImagePdfItem, type ImagePdfJob } from './useImagePdfBatch';
 import { useInitialFiles, type ToolProps } from './useInitialFiles';
+
+/** Grund für den gesperrten Start, wenn der Server das Werkzeug nicht anbietet. */
+const UNAVAILABLE = 'Bild zu PDF ist derzeit nicht verfügbar.';
 
 /** Größere Bilder bekommen keine Vorschau: Das Dekodieren für ein Thumbnail soll den Browser nicht belasten. */
 const PREVIEW_MAX_PIXELS = 12_000_000;
@@ -27,17 +30,19 @@ const STATUS = {
   invalid: { label: 'Nicht verwendbar', badge: 'badge-danger' },
 } as const;
 
-function Choice<T extends string>({ legend, options, value, onChange, disabled, hint }: {
+function Choice<T extends string>({ legend, options, value, onChange, disabled, hint, wide }: {
   legend: string;
   options: ReadonlyArray<{ value: T; label: string }>;
   value: T;
   onChange: (value: T) => void;
   disabled: boolean;
   hint?: string;
+  /** Belegt in den Einstellungen die ganze Zeile (lange Optionsbeschriftungen). */
+  wide?: boolean;
 }) {
   const name = useId();
   const hintId = useId();
-  return <fieldset className="fieldset" disabled={disabled} aria-describedby={hint ? hintId : undefined}>
+  return <fieldset className={wide ? 'fieldset settings-wide' : 'fieldset'} disabled={disabled} aria-describedby={hint ? hintId : undefined}>
     <legend className="legend">{legend}</legend>
     <div className="choice-group">
       {options.map((option) => <label key={option.value}>
@@ -90,22 +95,22 @@ function ImageRow({ item, index, count, disabled, onMove, onRemove, buttonRef }:
       <span className={`badge max-w-full whitespace-normal ${status.badge}`}>
         <span className="sr-only">Status: </span>{status.label}
       </span>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="btn btn-ghost btn-sm" ref={(element) => buttonRef('up', element)}
+          disabled={disabled || index === 0} aria-label={`${item.name} eine Seite nach vorn`} onClick={() => onMove(item.id, -1, 'up')}>
+          Nach oben
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" ref={(element) => buttonRef('down', element)}
+          disabled={disabled || index === count - 1} aria-label={`${item.name} eine Seite nach hinten`} onClick={() => onMove(item.id, 1, 'down')}>
+          Nach unten
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" ref={(element) => buttonRef('remove', element)}
+          disabled={disabled} aria-label={`Bild ${item.name} entfernen`} onClick={() => onRemove(item.id)}>
+          Entfernen
+        </button>
+      </div>
     </div>
     {item.error && <p className="field-error">{item.error}</p>}
-    <div className="flex flex-wrap gap-2">
-      <button type="button" className="btn btn-ghost" ref={(element) => buttonRef('up', element)}
-        disabled={disabled || index === 0} aria-label={`${item.name} eine Seite nach vorn`} onClick={() => onMove(item.id, -1, 'up')}>
-        Nach oben
-      </button>
-      <button type="button" className="btn btn-ghost" ref={(element) => buttonRef('down', element)}
-        disabled={disabled || index === count - 1} aria-label={`${item.name} eine Seite nach hinten`} onClick={() => onMove(item.id, 1, 'down')}>
-        Nach unten
-      </button>
-      <button type="button" className="btn btn-ghost" ref={(element) => buttonRef('remove', element)}
-        disabled={disabled} aria-label={`Bild ${item.name} entfernen`} onClick={() => onRemove(item.id)}>
-        Entfernen
-      </button>
-    </div>
   </li>;
 }
 
@@ -117,7 +122,7 @@ function JobResult({ job, name }: { job: ImagePdfJob; name: string }) {
   const fraction = job.status === 'processing' ? job.jobProgress?.fraction : undefined;
   const expired = Boolean(job.status === 'done' && job.expiresAt && Date.parse(job.expiresAt) <= Date.now());
   return <div className="file-row" data-status={job.status} data-testid="pdf-job">
-    <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
       <h3 className="file-name whitespace-normal break-all">{job.outputName ?? name}</h3>
       <span className={`badge max-w-full whitespace-normal ${job.status === 'done' && !expired ? 'badge-success' : job.status === 'error' || expired ? 'badge-danger' : 'badge-accent'}`}>
         <span className="sr-only">Status: </span>{expired ? 'Abgelaufen' : job.status === 'done' ? 'Fertig' : job.status === 'error' ? 'Fehler' : waiting}
@@ -196,45 +201,49 @@ export default function ImagePdfConverter({ initialFiles }: ToolProps) {
 
   let disabledReason: string | null = null;
   if (!hydrated || support.status === 'checking') disabledReason = 'Die Verfügbarkeit wird geprüft …';
-  else if (support.status === 'unsupported') disabledReason = 'Bild zu PDF ist derzeit nicht verfügbar.';
+  else if (support.status === 'unsupported') disabledReason = UNAVAILABLE;
   else if (isProcessing) disabledReason = 'Die PDF wird erstellt.';
   else if (!counts.total) disabledReason = 'Wählen Sie zuerst mindestens ein Bild aus.';
   else if (counts.checking) disabledReason = 'Die Bilder werden geprüft.';
   else if (counts.invalid) disabledReason = 'Entfernen Sie die nicht verwendbaren Bilder, damit die Seitenreihenfolge stimmt.';
   else if (batch.selectionProblem) disabledReason = batch.selectionProblem;
 
-  return <div className="flex flex-col gap-8">
-    <BrowserSupportNotice support={support} />
-    <ToolWorkspace selectionTitle="Bilder auswählen und ordnen" selection={<>
+  return <div className="flex flex-col gap-4">
+    <BrowserSupportNotice support={support} unavailable={UNAVAILABLE} />
+    <ToolWorkspace selectionTitle="Bilder auswählen und ordnen" fileCount={counts.total}
+      ready={counts.total > 0 && counts.checking === 0 && counts.invalid === 0 && !batch.selectionProblem} selectionButtonRef={button}
+      resultsActions={<ResultsActions onReset={reset} total={counts.total} />}
+      resultNotice={message && <p className="notice notice-error" role="alert">{message}</p>}
+      selection={<>
       <DropZone accept={IMAGE_PDF_ACCEPT} multiple disabled={!hydrated || support.status !== 'ready'} onFiles={handleFiles} buttonRef={button} title="Bilder hierher ziehen" buttonLabel="Bilder auswählen">
         <p>JPEG, PNG, WebP, GIF (unbewegt) und BMP. Höchstens {limits.maxImages} Bilder, {formatBytes(limits.maxImageBytes)} je Bild und {formatBytes(limits.maxTotalBytes)} zusammen. Jedes Bild wird eine Seite.</p>
       </DropZone>
-      {message && <p className="notice notice-error" role="alert">{message}</p>}
-      <h3 id={listHeading} className="text-base font-semibold">Seitenreihenfolge</h3>
-      {items.length === 0
-        ? <p className="hint">Noch keine Bilder ausgewählt.</p>
-        : <>
-          <p className="hint">Die Bilder erscheinen in dieser Reihenfolge als Seiten der PDF. Mit den Schaltflächen ändern Sie die Reihenfolge.</p>
-          <ol className="file-list" aria-labelledby={listHeading}>
-            {items.map((item, index) => <ImageRow key={item.id} item={item} index={index} count={items.length} disabled={isProcessing}
-              onMove={handleMove} onRemove={handleRemove} buttonRef={(action, element) => buttonRef(item.id, action, element)} />)}
-          </ol>
-        </>}
     </>} settings={<>
-      <Choice legend="Seitenformat" options={IMAGE_PDF_PAGE_SIZES} value={settings.pageSize} disabled={isProcessing}
+      <Choice legend="Seitenformat" wide options={IMAGE_PDF_PAGE_SIZES} value={settings.pageSize} disabled={isProcessing}
         onChange={(pageSize) => setSettings((current) => ({ ...current, pageSize }))} />
       <Choice legend="Ausrichtung" options={IMAGE_PDF_ORIENTATIONS} value={settings.pageSize === 'fit' ? 'auto' : settings.orientation}
         disabled={isProcessing || settings.pageSize === 'fit'} onChange={(orientation) => setSettings((current) => ({ ...current, orientation }))}
         hint={settings.pageSize === 'fit' ? 'Bei „Bildgröße“ richtet sich jede Seite nach ihrem Bild.' : 'Automatisch: Querformat für breite, Hochformat für hohe Bilder.'} />
       <Choice legend="Rand" options={IMAGE_PDF_MARGINS} value={settings.margin} disabled={isProcessing}
         onChange={(margin) => setSettings((current) => ({ ...current, margin }))} />
-      <p className="hint">Bilder werden eingepasst und zentriert, nie beschnitten. Transparente Bereiche werden weiß. JPEG-Bilder werden unverändert übernommen, andere verlustfrei; Metadaten wie EXIF werden nicht übernommen.</p>
-      <p className="hint">Höchstens {formatBytes(limits.maxOutputBytes)} Ausgabe; Zeitlimit 300 Sekunden.</p>
+      <p className="hint">Bilder werden eingepasst und zentriert, nie beschnitten. Transparente Bereiche werden weiß. JPEG-Bilder werden unverändert übernommen, andere verlustfrei; Metadaten wie EXIF werden nicht übernommen. Höchstens {formatBytes(limits.maxOutputBytes)} Ausgabe; Zeitlimit 300 Sekunden.</p>
     </>} actionTitle="PDF erstellen" action={<ActionBar processLabel="PDF erstellen"
       onProcess={() => { setAnnouncement('PDF-Erstellung gestartet.'); void batch.process(settings).then(() => setAnnouncement('Verarbeitung beendet. Ergebnis oder Fehler steht unter „Dateien und Ergebnisse“.')); }}
-      onReset={reset} counts={counts} isProcessing={isProcessing} progress={batch.progress} disabledReason={disabledReason} />}
+      counts={counts} isProcessing={isProcessing} progress={batch.progress} disabledReason={disabledReason} />}
       resultsHeadingId={heading} resultsHint="Nach dem ausdrücklichen Start erscheint hier Ihre PDF zum Herunterladen. Bis dahin verlassen Ihre Bilder den Browser nicht."
-      results={job.status === 'idle' ? <p className="hint">Noch keine PDF erstellt.</p> : <JobResult job={job} name="bilder.pdf" />} />
+      results={<>
+        <h3 id={listHeading} className="text-base font-semibold">Seitenreihenfolge</h3>
+        {items.length === 0
+          ? <p className="hint">Noch keine Bilder ausgewählt.</p>
+          : <>
+            <p className="hint">Die Bilder erscheinen in dieser Reihenfolge als Seiten der PDF. Mit den Schaltflächen ändern Sie die Reihenfolge.</p>
+            <ol className="file-list" aria-labelledby={listHeading}>
+              {items.map((item, index) => <ImageRow key={item.id} item={item} index={index} count={items.length} disabled={isProcessing}
+                onMove={handleMove} onRemove={handleRemove} buttonRef={(action, element) => buttonRef(item.id, action, element)} />)}
+            </ol>
+          </>}
+        {job.status === 'idle' ? <p className="hint">Noch keine PDF erstellt.</p> : <JobResult job={job} name="bilder.pdf" />}
+      </>} />
     <div aria-live="polite" className="sr-only" data-testid="live-region">{announcement}</div>
   </div>;
 }

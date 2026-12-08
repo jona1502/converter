@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { crc32, deflateSync } from 'node:zlib';
 import { expect, test, type Page, type Request } from '@playwright/test';
+import { toAction, toSelection, toSettings } from './helpers/steps';
 
 // API-Doubles belegen Auswahl, Reihenfolge, Einstellungen und das gesendete Bündel;
 // die PDF-Erzeugung selbst prüfen die Go- und Python-Tests.
@@ -79,7 +80,9 @@ test('Auswahl und Reihenfolge bleiben lokal; erst der Start lädt ein Bündel in
   await page.goto('/pdf/aus-bildern');
   await expect(page.getByRole('heading', { name: 'Bild zu PDF', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Bilder auswählen', exact: true })).toBeEnabled();
+  await toAction(page);
   await expect(create(page)).toBeDisabled();
+  await toSelection(page);
 
   await page.locator('input[type=file]').setInputFiles([red, green, blue]);
   await expect(rows(page)).toHaveCount(3);
@@ -105,6 +108,7 @@ test('Auswahl und Reihenfolge bleiben lokal; erst der Start lädt ein Bündel in
   await page.screenshot({ path: testInfo.outputPath('image-pdf-selected.png'), fullPage: true });
   expect(requests).toHaveLength(0);
 
+  await toAction(page);
   await create(page).click();
   const result = page.getByTestId('pdf-job').getByRole('group', { name: 'Ergebnis', exact: true });
   await expect(result).toContainText('US Letter · Querformat · Mittel (20 mm)');
@@ -133,11 +137,13 @@ test('Bildgröße sperrt die Ausrichtung und sendet automatisch', async ({ page 
   const requests = await mockApi(page, { pages: 1 });
   await page.goto('/pdf/aus-bildern');
   await expect(page.getByRole('button', { name: 'Bilder auswählen', exact: true })).toBeEnabled();
+  await toSettings(page);
   await page.getByRole('radio', { name: 'Querformat', exact: true }).check();
   await page.getByRole('radio', { name: /^Bildgröße/ }).check();
   await expect(page.getByRole('radio', { name: 'Querformat', exact: true })).toBeDisabled();
   await expect(page.getByRole('radio', { name: 'Automatisch je Bild', exact: true })).toBeChecked();
   await page.locator('input[type=file]').setInputFiles(red);
+  await toAction(page);
   await create(page).click();
   await expect(page.getByTestId('pdf-job').getByRole('group', { name: 'Ergebnis', exact: true })).toContainText('Bildgröße · Klein (10 mm)');
   expect(optionsOf(requests[0]!)).toEqual({ tool: 'image-pdf', pageSize: 'fit', orientation: 'auto', margin: 'small' });
@@ -151,6 +157,7 @@ test('nicht verwendbare Dateien blockieren den Start, bis sie entfernt sind', as
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).nth(1)).toContainText('Nicht verwendbar');
   await expect(rows(page).nth(1)).toContainText('kein unterstütztes Bild');
+  await toAction(page);
   await expect(create(page)).toBeDisabled();
   await expect(page.getByText('Entfernen Sie die nicht verwendbaren Bilder')).toBeVisible();
   await rows(page).nth(1).getByRole('button', { name: 'Bild notiz.png entfernen' }).click();
@@ -176,6 +183,7 @@ test('Änderungen nach dem Ergebnis verwerfen die PDF; Serverfehler werden erkl�
   await page.goto('/pdf/aus-bildern');
   await expect(page.getByRole('button', { name: 'Bilder auswählen', exact: true })).toBeEnabled();
   await page.locator('input[type=file]').setInputFiles([red, green]);
+  await toAction(page);
   await create(page).click();
   await expect(page.getByRole('link', { name: /Herunterladen/ })).toBeVisible();
   await rows(page).nth(0).getByRole('button', { name: 'rot.png eine Seite nach hinten' }).click();
@@ -191,6 +199,7 @@ test('ein fehlgeschlagener Auftrag zeigt eine verständliche Meldung', async ({ 
   await page.goto('/pdf/aus-bildern');
   await expect(page.getByRole('button', { name: 'Bilder auswählen', exact: true })).toBeEnabled();
   await page.locator('input[type=file]').setInputFiles(red);
+  await toAction(page);
   await create(page).click();
   await expect(page.getByTestId('pdf-job').getByRole('alert')).toContainText('Megapixel');
 });
@@ -200,5 +209,6 @@ test('ohne Serverfunktion bleibt der Start gesperrt', async ({ page }) => {
   await page.goto('/pdf/aus-bildern');
   await expect(page.getByText('Bild zu PDF ist derzeit nicht verfügbar.').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Bilder auswählen', exact: true })).toBeDisabled();
+  await toAction(page);
   await expect(create(page)).toBeDisabled();
 });

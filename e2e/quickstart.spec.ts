@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { toAction } from './helpers/steps';
 
 // Startseite: Dateien ablegen, Typ lokal erkennen, Aktion wählen, Werkzeug mit der Datei öffnen.
 // Direkte Ausgabeauswahl ersetzt jetzt die frühere Aktionswahl; zusätzliche Werkzeuge bleiben erreichbar.
@@ -117,7 +118,9 @@ test('Bild: direkte Ausgabe und sekundäres Komprimieren ohne Upload', async ({ 
   await expect(page.getByRole('heading', { name: 'Bilder komprimieren', exact: true })).toBeVisible();
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page)).toContainText('beispiel.png');
-  // Dieselbe Vorprüfung wie bei der eigenen Dropzone: danach ist die Datei bereit.
+  // Dieselbe Vorprüfung wie bei der eigenen Dropzone: danach ist die Datei bereit und die Einstellungen sind offen.
+  await expect(page.getByRole('button', { name: /^2\. Einstellungen/ })).toHaveAttribute('aria-current', 'step');
+  await toAction(page);
   await expect(action(page, 'Komprimieren')).toBeEnabled();
   await back(page).click();
   await expect(output(page)).toHaveValue('webp');
@@ -155,6 +158,7 @@ test('PDF: nur Komprimieren, Werkzeug übernimmt Datei ohne vorzeitigen Upload',
   await expect(page.getByRole('heading', { name: 'PDF komprimieren', exact: true })).toBeVisible();
   await expect(page.getByText('Ausgewählte PDF')).toBeVisible();
   await expect(page.getByText('beispiel.pdf', { exact: true }).filter({ visible: true })).toBeVisible();
+  await toAction(page);
   await expect(action(page, 'Komprimieren')).toBeEnabled();
   expect(uploads).toEqual([]);
 });

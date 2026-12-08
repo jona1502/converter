@@ -17,10 +17,10 @@ const { toolId, description } = Astro.props;
 const tool = getTool(toolId);
 ---
 <BaseLayout title={tool.title} description={description}>
-  <div class="page-container">
-    <h1 class="page-title">{tool.title}</h1>
-    <p class="page-lead">{tool.lead}</p>
-    <div class="page-section">
+  <div class="page-container page-container-tool">
+    <h1 class="page-title page-title-tool">{tool.title}</h1>
+    <p class="page-lead page-lead-tool">{tool.lead}</p>
+    <div class="page-section page-section-tool">
       {/* Das Werkzeug ist der Hauptinhalt der Seite und soll mit client:load sofort bedienbar sein. */}
       <slot />
     </div>
