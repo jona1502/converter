@@ -21,6 +21,8 @@ export interface Capabilities {
   imagePdf?: ApiSchemas['ImagePdfCapabilities'];
   /** Fehlt bei älteren Servern; dann ist pdf-to-image nicht verfügbar. */
   pdfImage?: ApiSchemas['PdfImageCapabilities'];
+  /** Fehlt bei älteren Servern; dann ist excel-csv nicht verfügbar. */
+  spreadsheet?: ApiSchemas['SpreadsheetCapabilities'];
   tools?: Tool[];
 }
 const messages: Record<string, string> = {
