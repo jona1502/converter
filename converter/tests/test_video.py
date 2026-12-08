@@ -401,3 +401,27 @@ def test_cli_video_job_completes(tmp_path: Path) -> None:
     assert events[-1]["kind"] == "result" and events[-1]["id"] == result_id
     assert events[-1]["details"]["format"] == "mp3"
     assert target.stat().st_size > 0
+
+
+@pytest.mark.skipif(pipeline.PREEXEC is None, reason="preexec nur unter Linux")
+def test_child_stack_limit_is_capped_for_ffmpeg_threads() -> None:
+    """Großes RLIMIT_STACK des Hosts darf ffmpeg-Threads nicht am RLIMIT_AS scheitern lassen."""
+    import resource
+    import sys
+
+    SHOW_STACK = "import resource; print(resource.getrlimit(resource.RLIMIT_STACK)[0])"
+    soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
+    big = 256 << 20 if hard == resource.RLIM_INFINITY else min(hard, 256 << 20)
+    if big <= pipeline.CHILD_STACK_BYTES:
+        pytest.skip("hartes Stack-Limit zu klein für den Test")
+    resource.setrlimit(resource.RLIMIT_STACK, (big, hard))
+    try:
+        child = subprocess.run(
+            [sys.executable, "-c", SHOW_STACK],
+            capture_output=True,
+            check=True,
+            preexec_fn=pipeline.PREEXEC,
+        )
+    finally:
+        resource.setrlimit(resource.RLIMIT_STACK, (soft, hard))
+    assert int(child.stdout) == pipeline.CHILD_STACK_BYTES

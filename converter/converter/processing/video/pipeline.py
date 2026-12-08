@@ -38,6 +38,8 @@ MOV_BOXES: Final = frozenset({b"ftyp", b"moov", b"mdat", b"wide", b"free", b"ski
 EBML_MAGIC: Final = b"\x1a\x45\xdf\xa3"
 MAX_PROBE_OUTPUT: Final = 1 << 20
 PR_SET_PDEATHSIG: Final = 1
+# Thread-Stack der ffmpeg-Kinder (glibc nimmt RLIMIT_STACK als Vorgabe).
+CHILD_STACK_BYTES: Final = 8 << 20
 PROBE_TIMEOUT: Final = 60
 # Fest: RLIMIT_CPU gilt je Prozess, mehr Threads verkürzen also die Wanduhrzeit.
 THREADS: Final = "2"
@@ -317,7 +319,18 @@ def parse_progress_line(line: bytes) -> int | None:
 
 
 def _die_with_parent() -> None:
-    """Im Kind vor exec: SIGKILL, sobald der Konverter endet (kein verwaistes ffmpeg)."""
+    """Im Kind vor exec: SIGKILL, sobald der Konverter endet (kein verwaistes ffmpeg).
+
+    Außerdem RLIMIT_STACK auf höchstens 8 MiB: glibc reserviert für jeden
+    Thread einen Stack dieser Größe. ffmpeg 7 startet je Stream eigene Threads;
+    bei großem Stack-Limit des Hosts (z. B. 256 MiB) erschöpfen sie RLIMIT_AS,
+    und ``pthread_create`` scheitert mit EAGAIN.
+    """
+    import resource  # nur unter Linux vorhanden
+
+    soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
+    if soft == resource.RLIM_INFINITY or soft > CHILD_STACK_BYTES:
+        resource.setrlimit(resource.RLIMIT_STACK, (CHILD_STACK_BYTES, hard))
     libc = ctypes.CDLL(None, use_errno=True)
     libc.prctl.argtypes = [ctypes.c_int, *([ctypes.c_ulong] * 4)]
     libc.prctl(PR_SET_PDEATHSIG, int(signal.SIGKILL), 0, 0, 0)
