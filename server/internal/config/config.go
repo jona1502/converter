@@ -57,46 +57,52 @@ type Config struct {
 	HealthCheckTimeout time.Duration
 
 	// Grenzwerte (Vertrag §6).
-	MarkdownMaxInputBytes    int64
-	MarkdownMaxOutputBytes   int64
-	MarkdownMaxPages         int64
-	ImagePdfMaxImages        int64
-	ImagePdfMaxInputBytes    int64
-	ImageMaxInputBytes       int64
-	ImageMaxPixels           int64
-	ImageMaxEdge             int
-	ImageMaxOutputBytes      int64
-	PdfMaxInputBytes         int64
-	PdfMaxResultsTotalBytes  int64
-	PdfImageMaxPixels        int64
-	PdfRenderMaxPages        int64
-	AudioMaxInputBytes       int64
-	AudioMaxDurationSeconds  int64
-	AudioMaxChannels         int64
-	AudioMaxSampleRate       int64
-	AudioMaxOutputBytes      int64
-	JobTTL                   time.Duration
-	JobMaxAttempts           int
-	SessionTTL               time.Duration
-	SessionMaxActiveJobs     int
-	GlobalMaxActiveJobs      int
-	SessionCreatesPerMinute  int
-	IPCreatesPerMinute       int
-	SessionReplaysPerMinute  int
-	SessionNewPerMinute      int
-	ImageTimeout             time.Duration
-	PdfTimeout               time.Duration
-	AudioTimeout             time.Duration
-	MarkdownTimeout          time.Duration
-	StorageBudgetBytes       int64
-	CleanupInterval          time.Duration
-	DownloadMax              time.Duration
-	DeleteAfterDownload      bool
-	PhysicalDeleteMax        time.Duration
-	UploadConcurrency        int
-	WorkerConcurrency        int
-	UploadMax                time.Duration
-	developmentSecretKeyOnly Secret
+	MarkdownMaxInputBytes   int64
+	MarkdownMaxOutputBytes  int64
+	MarkdownMaxPages        int64
+	ImagePdfMaxImages       int64
+	ImagePdfMaxInputBytes   int64
+	ImageMaxInputBytes      int64
+	ImageMaxPixels          int64
+	ImageMaxEdge            int
+	ImageMaxOutputBytes     int64
+	PdfMaxInputBytes        int64
+	PdfMaxResultsTotalBytes int64
+	PdfImageMaxPixels       int64
+	PdfRenderMaxPages       int64
+	// Excel zu CSV (excel-csv), siehe docs/superpowers/specs/2026-12-08-excel-csv-design.md.
+	SpreadsheetMaxInputBytes        int64
+	SpreadsheetMaxUncompressedBytes int64
+	SpreadsheetMaxCells             int64
+	SpreadsheetMaxSheets            int64
+	SpreadsheetMaxOutputBytes       int64
+	AudioMaxInputBytes              int64
+	AudioMaxDurationSeconds         int64
+	AudioMaxChannels                int64
+	AudioMaxSampleRate              int64
+	AudioMaxOutputBytes             int64
+	JobTTL                          time.Duration
+	JobMaxAttempts                  int
+	SessionTTL                      time.Duration
+	SessionMaxActiveJobs            int
+	GlobalMaxActiveJobs             int
+	SessionCreatesPerMinute         int
+	IPCreatesPerMinute              int
+	SessionReplaysPerMinute         int
+	SessionNewPerMinute             int
+	ImageTimeout                    time.Duration
+	PdfTimeout                      time.Duration
+	AudioTimeout                    time.Duration
+	MarkdownTimeout                 time.Duration
+	StorageBudgetBytes              int64
+	CleanupInterval                 time.Duration
+	DownloadMax                     time.Duration
+	DeleteAfterDownload             bool
+	PhysicalDeleteMax               time.Duration
+	UploadConcurrency               int
+	WorkerConcurrency               int
+	UploadMax                       time.Duration
+	developmentSecretKeyOnly        Secret
 }
 
 // Error sammelt alle Konfigurationsfehler. Enthält nur Variablennamen und
@@ -148,6 +154,11 @@ func Load(lookup LookupFunc) (*Config, error) {
 	c.PdfMaxResultsTotalBytes = p.positive("PDF_MAX_RESULTS_TOTAL_BYTES", 300_000_000)
 	c.PdfImageMaxPixels = p.positive("PDF_IMAGE_MAX_PIXELS", 40_000_000)
 	c.PdfRenderMaxPages = p.positive("PDF_RENDER_MAX_PAGES", 100)
+	c.SpreadsheetMaxInputBytes = p.positive("SPREADSHEET_MAX_INPUT_BYTES", 20_971_520)
+	c.SpreadsheetMaxUncompressedBytes = p.positive("SPREADSHEET_MAX_UNCOMPRESSED_BYTES", 209_715_200)
+	c.SpreadsheetMaxCells = p.positive("SPREADSHEET_MAX_CELLS", 1_000_000)
+	c.SpreadsheetMaxSheets = p.positive("SPREADSHEET_MAX_SHEETS", 100)
+	c.SpreadsheetMaxOutputBytes = p.positive("SPREADSHEET_MAX_OUTPUT_BYTES", 104_857_600)
 	c.AudioMaxInputBytes = p.positive("AUDIO_MAX_INPUT_BYTES", 104_857_600)
 	c.AudioMaxDurationSeconds = p.positive("AUDIO_MAX_DURATION_SECONDS", 1800)
 	c.AudioMaxChannels = p.positive("AUDIO_MAX_CHANNELS", 8)
@@ -242,7 +253,7 @@ func (c *Config) IsProduction() bool { return c.Environment == Production }
 
 // MaxUploadInputBytes: größte Eingabe über alle Werkzeuge.
 func (c *Config) MaxUploadInputBytes() int64 {
-	return max(c.ImageMaxInputBytes, c.PdfMaxInputBytes, c.AudioMaxInputBytes, c.MarkdownMaxInputBytes, c.ImagePdfMaxInputBytes)
+	return max(c.ImageMaxInputBytes, c.PdfMaxInputBytes, c.AudioMaxInputBytes, c.MarkdownMaxInputBytes, c.ImagePdfMaxInputBytes, c.SpreadsheetMaxInputBytes)
 }
 
 // SlogLevel bildet LogLevel auf log/slog ab.
