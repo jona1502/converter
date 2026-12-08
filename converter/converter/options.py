@@ -46,6 +46,10 @@ PDF_IMAGE_FORMATS: Final = ("png", "jpeg", "webp")
 PDF_IMAGE_MIN_DPI: Final = 72
 PDF_IMAGE_MAX_DPI: Final = 300
 DEFAULT_PDF_IMAGE_DPI: Final = 150
+EXCEL_CSV_TOOL: Final = "excel-csv"
+EXCEL_CSV_SHEETS: Final = ("first", "all")
+EXCEL_CSV_DELIMITERS: Final = (";", ",")
+EXCEL_CSV_ENCODINGS: Final = ("utf-8-sig", "utf-8")
 # 0,8 entspricht etwa LAME V2 bzw. Vorbis q8: transparent, aber kleiner als WAV.
 DEFAULT_AUDIO_QUALITY: Final = 0.8
 DEFAULT_QUALITY: Final = 0.85
@@ -162,6 +166,20 @@ class PdfImageOptions:
     tool: str = PDF_IMAGE_TOOL
 
 
+@dataclass(frozen=True, slots=True)
+class ExcelCsvOptions:
+    """``first``: erstes Arbeitsblatt als CSV; ``all``: ZIP mit einer CSV je Blatt."""
+
+    sheets: str = "first"
+    delimiter: str = ";"
+    encoding: str = "utf-8-sig"
+    tool: str = EXCEL_CSV_TOOL
+
+    @property
+    def archive(self) -> bool:
+        return self.sheets == "all"
+
+
 JobOptions = (
     ImageOptions
     | PdfOptions
@@ -172,6 +190,7 @@ JobOptions = (
     | PdfMergeOptions
     | ImagePdfOptions
     | PdfImageOptions
+    | ExcelCsvOptions
 )
 
 
@@ -409,6 +428,21 @@ def _pdf_image(value: dict[str, object]) -> PdfImageOptions:
     return PdfImageOptions(format=output, dpi=dpi, pages=pages, quality=quality)
 
 
+def _excel_csv(value: dict[str, object]) -> ExcelCsvOptions:
+    raw = v.obj(
+        value,
+        required=("tool",),
+        optional=("sheets", "delimiter", "encoding"),
+        code=CODE,
+        where="options",
+    )
+    return ExcelCsvOptions(
+        sheets=_choice(raw, "sheets", EXCEL_CSV_SHEETS, "first"),
+        delimiter=_choice(raw, "delimiter", EXCEL_CSV_DELIMITERS, ";"),
+        encoding=_choice(raw, "encoding", EXCEL_CSV_ENCODINGS, "utf-8-sig"),
+    )
+
+
 def parse_options(value: object) -> JobOptions:
     """Prüft dekodiertes Options-JSON; Fehler: ``ProtocolError("invalid-options")``."""
     if type(value) is not dict:
@@ -432,4 +466,6 @@ def parse_options(value: object) -> JobOptions:
         return _image_pdf(value)
     if tool == PDF_IMAGE_TOOL:
         return _pdf_image(value)
+    if tool == EXCEL_CSV_TOOL:
+        return _excel_csv(value)
     raise v.fail(CODE, "tool: unknown")

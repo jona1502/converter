@@ -3,7 +3,8 @@
 Wie ``backend/app/api/capabilities.py`` bzw. ``capabilities()`` der
 Bildpipeline, aber zusätzlich mit den Encoderparametern der Pipeline für
 jedes Ausgabeformat, einer PDF-Rundreise mit pikepdf und Audio-Rundreisen
-mit soundfile (libsndfile aus dem Wheel). Schreibt nichts auf die Platte und
+mit soundfile (libsndfile aus dem Wheel) sowie eine Excel-zu-CSV-Rundreise mit
+openpyxl. Schreibt nichts auf die Platte und
 läuft nach ``sandbox.isolate``.
 """
 
@@ -15,6 +16,7 @@ import zlib
 from typing import Any
 
 import numpy as np
+import openpyxl
 import pikepdf
 import PIL
 import pypdfium2 as pdfium  # type: ignore[import-untyped]
@@ -22,10 +24,12 @@ import soundfile as sf
 from PIL import Image
 
 from converter.limits import Limits
+from converter.options import ExcelCsvOptions
 from converter.processing.audio import pipeline as audio
 from converter.processing.images.pipeline import INPUTS, OUTPUTS, flatten, save_options
 from converter.processing.markdown.pipeline import render_pdf
 from converter.processing.pdfimage.pipeline import pixel_size
+from converter.processing.spreadsheet import pipeline as spreadsheet
 from converter.protocol import PROTOCOL_VERSION
 
 SIDE = 32
@@ -196,6 +200,25 @@ def probe_pdf_image() -> bool:
         return False
 
 
+def probe_spreadsheet() -> bool:
+    """Erzeugt eine kleine Mappe mit openpyxl und schickt sie im Speicher durch die Pipeline."""
+    try:
+        workbook = openpyxl.Workbook()
+        sheet = workbook.active
+        if sheet is None:
+            return False
+        sheet.append(["Grüße", 1.5, True])
+        source = io.BytesIO()
+        workbook.save(source)
+        out = io.BytesIO()
+        details = spreadsheet.transform(
+            source, len(source.getvalue()), out, ExcelCsvOptions(), Limits(), lambda _c, _t: None
+        )
+        return details["rowCount"] == 1 and out.getvalue() == "\ufeffGrüße;1.5;TRUE\r\n".encode()
+    except Exception:
+        return False
+
+
 def run_probe() -> dict[str, Any]:
     return {
         "protocolVersion": PROTOCOL_VERSION,
@@ -204,6 +227,7 @@ def run_probe() -> dict[str, Any]:
         "pdf": probe_pdf(),
         "markdown": {"available": probe_markdown()},
         "pdfImage": {"available": probe_pdf_image()},
+        "spreadsheet": {"available": probe_spreadsheet()},
         "audio": {
             "inputFormats": [name for name in audio.INPUTS if probe_audio_input(name)],
             "outputFormats": [name for name in audio.OUTPUTS if probe_audio_output(name)],

@@ -22,7 +22,7 @@ Ereignisse: JSONL über stdout, kompakt, ASCII, jede Zeile < ``MAX_EVENT_BYTES``
 
     {"kind":"progress","phase":"encode"}                                  Bild, Audio
     {"kind":"progress","phase":"encode",
-     "progress":{"step":"encode","current":65536,"total":1323000}}        Audio, PDF zu Bild
+     "progress":{"step":"encode","current":65536,"total":1323000}}        Audio, PDF zu Bild, Excel
     {"kind":"analysis","analysis":{...PdfAnalysis...}}                    PDF, genau einmal
     {"kind":"progress","phase":"variant",
      "progress":{"step":"variant","level":"high","current":3,"total":12}} PDF, gedrosselt
@@ -48,6 +48,7 @@ from converter.errors import ProtocolError
 from converter.limits import Limits, parse_limits
 from converter.options import (
     AudioOptions,
+    ExcelCsvOptions,
     ImageOptions,
     ImagePdfOptions,
     JobOptions,
@@ -168,7 +169,8 @@ def _results(value: object, options: JobOptions) -> tuple[ResultTarget, ...]:
         | SplitOptions
         | PdfMergeOptions
         | ImagePdfOptions
-        | PdfImageOptions,
+        | PdfImageOptions
+        | ExcelCsvOptions,
     ):
         expected: list[str | None] = [None]
     else:

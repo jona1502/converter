@@ -25,6 +25,7 @@ def test_cli_probe_reports_all_required_formats() -> None:
         "pdf": True,
         "markdown": {"available": True},
         "pdfImage": {"available": True},
+        "spreadsheet": {"available": True},
         "audio": {
             "inputFormats": ["mp3", "wav", "flac", "ogg"],
             "outputFormats": ["mp3", "wav", "flac", "ogg"],
