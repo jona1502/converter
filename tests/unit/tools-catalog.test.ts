@@ -35,7 +35,7 @@ describe('Werkzeugkatalog nach Aktion', () => {
 
   it('führt Excel zu CSV in der eigenen Kategorie Daten unter /daten/excel-csv', () => {
     expect(getTool('excel-csv')).toMatchObject({ title: 'Excel zu CSV', href: '/daten/excel-csv', category: 'daten', action: 'convert' });
-    expect(availableToolsByCategory.map((group) => group.category.title)).toEqual(['Bilder', 'PDF', 'Audio', 'Daten']);
+    expect(availableToolsByCategory.map((group) => group.category.title)).toEqual(['Bilder', 'PDF', 'Audio', 'Video', 'Daten']);
     expect(availableToolsByCategory.at(-1)?.tools.map((tool) => tool.id)).toEqual(['excel-csv']);
   });
 
