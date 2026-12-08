@@ -120,6 +120,14 @@ jobs:
           mkdir -p server/.data
           docker compose -f server/compose.test.yaml run --rm go go test -c -o /src/server/.data/converter.test ./internal/converter
           docker run --rm --init --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=128m --mount "type=bind,source=$PWD/server/.data,target=/integration,readonly" -e CONVERTER_TEST_PYTHON=/opt/venv/bin/python --entrypoint /integration/converter.test mi-converter-go-worker:local '-test.run=^TestRealPython' -test.v
+      - name: TEMP video probe diagnostics
+        if: always()
+        run: |
+          flags=(--rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=128m)
+          docker run "${flags[@]}" --entrypoint /bin/sh mi-converter-go-worker:local -c 'id; ls -la /usr/bin/ffmpeg /usr/bin/ffprobe; nproc; uname -a' || true
+          docker run "${flags[@]}" --entrypoint /usr/bin/ffmpeg mi-converter-go-worker:local -nostdin -hide_banner -loglevel error -threads 1 -f lavfi -i testsrc2=size=64x48:rate=10:duration=0.5 -f lavfi -i sine=frequency=440:duration=0.5 -map 0:v -map 1:a -c:v libx264 -preset veryfast -pix_fmt yuv420p -threads 1 -c:a aac -b:a 64k -movflags frag_keyframe+empty_moov -f mp4 pipe:1 > /tmp/probe.mp4; echo "mp4 exit=$? size=$(stat -c %s /tmp/probe.mp4)"
+          docker run "${flags[@]}" -i --entrypoint /usr/bin/ffprobe mi-converter-go-worker:local -v error -f mov -show_streams -of json pipe:0 < /tmp/probe.mp4 | head -c 600; echo "ffprobe exit=$?"
+          docker run "${flags[@]}" --entrypoint /opt/venv/bin/python mi-converter-go-worker:local -c 'from converter.processing.video import pipeline as p; print("find", p.find_binary("ffmpeg"), p.find_binary("ffprobe")); print("probe", p.probe_available())' || true
       - name: Real API conversion smoke
         run: uv run --project converter python scripts/smoke-stack.py
       - name: Failure diagnostics
