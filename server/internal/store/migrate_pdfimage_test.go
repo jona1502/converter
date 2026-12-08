@@ -37,7 +37,8 @@ func TestMigration0010AddsPdfToImageOnly(t *testing.T) {
 		t.Fatal("0009 akzeptiert pdf-to-image")
 	}
 	before := dataDump(t, ctx, pool)
-	result, err := store.Migrate(ctx, pool, migrations.FS)
+	// Nur bis 0010: spätere Migrationen gehören zu anderen Werkzeugen.
+	result, err := store.Migrate(ctx, pool, migrationsUpTo(t, 10))
 	if err != nil || !slices.Equal(result.Applied, []int{10}) {
 		t.Fatalf("%+v %v", result, err)
 	}
