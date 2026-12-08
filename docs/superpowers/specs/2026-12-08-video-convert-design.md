@@ -47,7 +47,7 @@ Ablauf wie bei Audio: Dateien wählen, Zielformat wählen, ausdrücklich starten
 
 ## Sandbox und ffmpeg
 
-Der Python-Prozess isoliert sich wie bisher (`sandbox.isolate`) und startet danach ffmpeg/ffprobe als Kindprozesse. Kinder erben RLIMIT_AS/CPU/FSIZE/NOFILE, `no_new_privs` und den seccomp-Filter (keine Sockets). Go startet den Konverter in einer eigenen Prozessgruppe und beendet bei Zeitüberschreitung die ganze Gruppe, also auch ffmpeg. Zusätzlich hat jeder ffmpeg-Aufruf ein eigenes `subprocess`-Zeitlimit knapp unter dem Auftragslimit.
+Der Python-Prozess isoliert sich wie bisher (`sandbox.isolate`) und startet danach ffmpeg/ffprobe als Kindprozesse. Kinder erben RLIMIT_AS/CPU/FSIZE/NOFILE, `no_new_privs` und den seccomp-Filter (keine Sockets). Go startet den Konverter in einer eigenen Prozessgruppe und beendet bei Zeitüberschreitung die ganze Gruppe, also auch ffmpeg. ffprobe hat ein eigenes Zeitlimit von 60 s; ffmpeg endet spätestens durch `alarm()` des Konverters (Go beendet dann die Gruppe) oder RLIMIT_CPU (SIGXCPU wird an den Konverter weitergereicht, Go meldet `timeout`).
 
 - `RLIMIT_CPU` gilt je Prozess; mit 2 Threads hat ffmpeg also effektiv etwa die halbe Wanduhrzeit an CPU. Deshalb `-threads 2` fest und Timeout 600 s.
 - Binärpfade fest (`/usr/bin/ffmpeg`, `/usr/bin/ffprobe`, sonst `PATH`), leere Umgebung (`LC_ALL=C`), `stdin=DEVNULL`.

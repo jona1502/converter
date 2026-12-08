@@ -12,10 +12,12 @@ Design: docs/superpowers/specs/2026-12-08-video-convert-design.md
 
 from __future__ import annotations
 
+import ctypes
 import json
 import shutil
 import signal
 import subprocess
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -35,6 +37,7 @@ CHILD_ENV: Final = {"LC_ALL": "C"}
 MOV_BOXES: Final = frozenset({b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip"})
 EBML_MAGIC: Final = b"\x1a\x45\xdf\xa3"
 MAX_PROBE_OUTPUT: Final = 1 << 20
+PR_SET_PDEATHSIG: Final = 1
 PROBE_TIMEOUT: Final = 60
 # Fest: RLIMIT_CPU gilt je Prozess, mehr Threads verkürzen also die Wanduhrzeit.
 THREADS: Final = "2"
@@ -286,6 +289,7 @@ def _probe(ffprobe: str, source: Path, demux: str) -> SourceInfo:
             stdin=subprocess.DEVNULL,
             capture_output=True,
             env=CHILD_ENV,
+            preexec_fn=PREEXEC,
             timeout=PROBE_TIMEOUT,
             check=False,
         )
@@ -312,6 +316,17 @@ def parse_progress_line(line: bytes) -> int | None:
     return max(0, micros // 1000)
 
 
+def _die_with_parent() -> None:
+    """Im Kind vor exec: SIGKILL, sobald der Konverter endet (kein verwaistes ffmpeg)."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.prctl.argtypes = [ctypes.c_int, *([ctypes.c_ulong] * 4)]
+    libc.prctl(PR_SET_PDEATHSIG, int(signal.SIGKILL), 0, 0, 0)
+
+
+# preexec_fn ist hier sicher: der Konverter ist einthreadig.
+PREEXEC: Final = _die_with_parent if sys.platform == "linux" else None
+
+
 def _propagate_cpu_limit(returncode: int) -> None:
     """ffmpeg am CPU-Limit: gleiches Signal an uns, Go meldet dann ``timeout``."""
     xcpu = getattr(signal, "SIGXCPU", None)
@@ -333,6 +348,7 @@ def _encode(
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         env=CHILD_ENV,
+        preexec_fn=PREEXEC,
     ) as process:
         assert process.stdout is not None  # noqa: S101 - stdout=PIPE
         for line in process.stdout:
@@ -402,6 +418,7 @@ def _run_bytes(args: list[str], data: bytes | None = None) -> bytes | None:
             stdin=None if data is not None else subprocess.DEVNULL,
             capture_output=True,
             env=CHILD_ENV,
+            preexec_fn=PREEXEC,
             timeout=PROBE_STEP_TIMEOUT,
             check=False,
         )
