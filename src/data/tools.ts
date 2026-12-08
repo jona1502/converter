@@ -186,7 +186,7 @@ export const TOOLS: readonly Tool[] = [
     id: 'excel-csv',
     title: 'Excel zu CSV',
     description: 'Tabellenblätter einer Excel-Arbeitsmappe als CSV ausgeben; mehrere Blätter als ZIP.',
-    lead: 'Wandeln Sie das erste oder alle Tabellenblätter einer Excel-Datei (.xlsx, .xlsm) in CSV um, mit Semikolon oder Komma und wahlweise mit BOM für Excel.',
+    lead: 'Wandeln Sie das erste oder alle Tabellenblätter einer Excel-Arbeitsmappe in CSV um, mit Semikolon oder Komma und wahlweise mit BOM für Excel.',
     href: '/daten/excel-csv',
     category: 'daten',
     operation: 'konvertieren',
