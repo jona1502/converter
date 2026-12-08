@@ -300,7 +300,8 @@ def run(
 
 
 H264 = ("-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac")
-MPEG4 = ("-c:v", "mpeg4", "-c:a", "libmp3lame")
+# Verlustfreie Codecs mit ungeraden Kanten: erzwingen Neukodierung und Begradigung.
+OTHER = {"mov": ("-c:v", "png", "-c:a", "pcm_s16le"), "mkv": ("-c:v", "ffv1", "-c:a", "flac")}
 
 
 @needs_ffmpeg
@@ -318,7 +319,7 @@ def test_mov_h264_is_remuxed_to_mp4(tmp_path: Path, limits: Limits) -> None:
 @needs_ffmpeg
 @pytest.mark.parametrize("suffix", ["mov", "mkv"])
 def test_other_codecs_are_reencoded(tmp_path: Path, limits: Limits, suffix: str) -> None:
-    source = make_video(tmp_path / f"in.{suffix}", *MPEG4, size="65x49")
+    source = make_video(tmp_path / f"in.{suffix}", *OTHER[suffix], size="65x49")
     details, target = run(tmp_path, source, limits)
     assert details["remuxed"] is False
     found = streams(target)
