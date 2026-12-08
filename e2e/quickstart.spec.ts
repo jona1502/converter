@@ -33,13 +33,17 @@ function wav(name = 'ton.wav') {
 }
 
 const capabilities = {
-  tools: ['image-convert', 'image-compress', 'image-resize', 'pdf-compress', 'audio-convert'],
+  tools: ['image-convert', 'image-compress', 'image-resize', 'pdf-compress', 'audio-convert', 'video-convert'],
   image: { inputFormats: ['png'], outputFormats: ['jpeg', 'png', 'webp', 'bmp', 'ico'], maxFileBytes: 52428800, maxPixels: 40000000, maxEdge: 16384 },
   pdf: { maxFileBytes: 100000000 },
   jobs: { ttlSeconds: 3600, maxActivePerSession: 3, maxBatchFiles: 30 },
   audio: {
     inputFormats: ['mp3', 'wav', 'flac', 'ogg'], outputFormats: ['mp3', 'wav', 'flac', 'ogg'], qualityFormats: ['mp3', 'ogg'],
     defaultQuality: 0.8, maxFileBytes: 104857600, maxDurationSeconds: 1800, maxChannels: 8, maxSampleRate: 192000, maxOutputBytes: 419430400,
+  },
+  video: {
+    available: true, inputFormats: ['mp4', 'mov', 'm4v', 'webm', 'mkv'], outputFormats: ['mp4', 'mp3', 'wav'], qualityFormats: ['mp3'],
+    defaultQuality: 0.8, maxFileBytes: 524288000, maxDurationSeconds: 1800, maxEdge: 4096, maxOutputBytes: 1073741824,
   },
 };
 
@@ -93,9 +97,9 @@ const back = (page: Page) => action(page, '← Zur Dateiliste');
 test('Auswahl zeigt Titel, eine Dropzone und höchstens eine Textlinkliste statt Karten', async ({ page }) => {
   await open(page);
   await expect(heading(page)).toBeVisible();
-  await expect(picker(page)).toHaveAccessibleDescription(/Bilder, PDF, Audio und Markdown.*hochgeladen wird erst/s);
+  await expect(picker(page)).toHaveAccessibleDescription(/Bilder, PDF, Audio, Video und Markdown.*hochgeladen wird erst/s);
   await expect(page.locator('.drop-zone')).toHaveCount(1);
-  await expect(page.getByRole('navigation', { name: 'Werkzeuge im Überblick' }).getByRole('link')).toHaveText(['Bilder konvertieren', 'Bilder komprimieren', 'Bilder skalieren', 'Markdown zu PDF', 'PDF komprimieren', 'PDF drehen', 'PDF teilen', 'PDF zusammenführen', 'Bild zu PDF', 'PDF zu Bild', 'Audio konvertieren']);
+  await expect(page.getByRole('navigation', { name: 'Werkzeuge im Überblick' }).getByRole('link')).toHaveText(['Bilder konvertieren', 'Bilder komprimieren', 'Bilder skalieren', 'Markdown zu PDF', 'PDF komprimieren', 'PDF drehen', 'PDF teilen', 'PDF zusammenführen', 'Bild zu PDF', 'PDF zu Bild', 'Audio konvertieren', 'Video konvertieren']);
   await expect(page.locator('.card, .card-link, .tool-card')).toHaveCount(0);
   const accept = await page.locator('input[type=file]').getAttribute('accept');
   for (const part of ['.png', '.pdf', 'application/pdf', '.mp3', '.flac']) expect(accept).toContain(part);
@@ -344,6 +348,21 @@ test('Datenschutz: nichts in Web Storage, IndexedDB oder Cache, keine fremden Ho
   expect(await page.evaluate(async () => (await caches.keys()).length)).toBe(0);
   expect(hosts).toEqual([]);
   // Die lazy geladenen Werkzeugchunks laufen unter der strengen CSP ohne Verletzung.
+  expect(await cspViolations(page)).toEqual([]);
+});
+
+test('Video: MOV wird erkannt und öffnet Video konvertieren ohne Upload', async ({ page }) => {
+  const { uploads } = await open(page);
+  const mov = Buffer.concat([Buffer.from([0, 0, 0, 0x14]), Buffer.from('ftypqt  \x00\x00\x02\x00qt  ', 'latin1'), Buffer.alloc(64)]);
+  await choose(page, [{ name: 'urlaub.mov', mimeType: 'video/quicktime', buffer: mov }]);
+  await expect(rows(page)).toContainText('Video erkannt');
+  await expect(output(page)).toHaveCount(0);
+  await action(page, 'Video konvertieren').click();
+  await expect(page).toHaveURL(/#video-konvertieren$/);
+  await expect(page.getByRole('heading', { name: 'Video konvertieren', exact: true })).toBeVisible();
+  await expect(page.getByText('urlaub.mov', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(action(page, 'Konvertieren')).toBeEnabled();
+  expect(uploads).toEqual([]);
   expect(await cspViolations(page)).toEqual([]);
 });
 
