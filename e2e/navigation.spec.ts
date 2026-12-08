@@ -96,6 +96,8 @@ test.describe('Desktop (1440 px)', () => {
     await page.keyboard.press('ArrowDown');
     await expect(link(page, 'Audio konvertieren')).toBeFocused();
     await page.keyboard.press('ArrowDown');
+    await expect(link(page, 'Video konvertieren')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
     await expect(link(page, 'Excel zu CSV')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(link(page, 'Audio konvertieren')).toBeHidden();
