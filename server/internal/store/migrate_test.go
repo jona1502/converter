@@ -309,7 +309,7 @@ func TestMigration0004AllowsAudioJobs(t *testing.T) {
 			t.Fatalf("%s: %v", format, err)
 		}
 	}
-	for _, bad := range [][2]string{{"audio-convert", "m4a"}, {"video-convert", "mp3"}} {
+	for _, bad := range [][2]string{{"audio-convert", "m4a"}, {"video-trim", "mp3"}} {
 		if err := insert(bad[0], bad[1]); err == nil {
 			t.Fatalf("%v zugelassen", bad)
 		}
@@ -538,7 +538,7 @@ func TestMigration0005PreservesJobsAndAddsMarkdown(t *testing.T) {
 	if err := insert("pdf-compress", "pdf"); err != nil {
 		t.Fatal(err)
 	}
-	if err := insert("video-convert", "markdown"); err == nil {
+	if err := insert("video-trim", "markdown"); err == nil {
 		t.Fatal("unknown tool accepted")
 	}
 	if err := insert("markdown-pdf", "html"); err == nil {
