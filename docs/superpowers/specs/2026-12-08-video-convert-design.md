@@ -19,7 +19,7 @@ Ablauf wie bei Audio: Dateien wählen, Zielformat wählen, ausdrücklich starten
   - `mp3`: nur Ton, `libmp3lame` VBR; `quality` 0–1 wie beim Audiowerkzeug (0,8 Standard), abgebildet auf `-q:a 0…9`.
   - `wav`: nur Ton, PCM 16 Bit.
 - Optionen: `{tool: "video-convert", format: "mp4" | "mp3" | "wav", quality?: 0..1}`. `quality` wirkt nur bei MP3 (wie Audio: bei anderen Formaten zulässig, aber wirkungslos).
-- Ergebnis-`details`: `format`, `durationSeconds`, `remuxed` (true nur bei MP4 ohne Neukodierung), `hasVideo`.
+- Ergebnis-`details`: `format`, `durationSeconds`, `remuxed` (true nur bei MP4 ohne Neukodierung).
 - Fehler:
   - Video ohne Tonspur und Ziel MP3/WAV: neuer Code `no-audio-stream` („Das Video enthält keine Tonspur.“).
   - Datei ohne Videospur bei Ziel MP4 oder nicht unterstützte Codecs: neuer Code `unsupported-video`.
