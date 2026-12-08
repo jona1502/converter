@@ -55,6 +55,9 @@ func parseOptions(raw []byte) (options, error) {
 	if pdfImage, ok := input.PdfImage(); ok {
 		return parsePdfImageOptions(pdfImage)
 	}
+	if excelCsv, ok := input.ExcelCsv(); ok {
+		return parseExcelCsvOptions(excelCsv)
+	}
 	if pdf, ok := input.Pdf(); ok {
 		levels := pdf.Levels.Or([]apitypes.PdfLevel{"high", "balanced", "small"})
 		if len(levels) == 0 || len(levels) > 3 {
