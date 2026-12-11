@@ -108,8 +108,11 @@ test('Auswahl zeigt Titel, eine Dropzone und höchstens eine Textlinkliste statt
   await expect(page.locator('.card, .card-link, .tool-card')).toHaveCount(0);
   const accept = await page.locator('input[type=file]').getAttribute('accept');
   for (const part of ['.png', '.pdf', 'application/pdf', '.mp3', '.flac']) expect(accept).toContain(part);
+  await expect(page.locator('.drop-zone')).not.toHaveClass(/drop-zone-compact/);
   await choose(page, png());
   await expect(rows(page)).toHaveCount(1);
+  await expect(page.locator('.drop-zone')).toHaveClass(/drop-zone-compact/);
+  await expect(page.getByRole('button', { name: 'Weitere Dateien hinzufügen', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Was soll passieren?' })).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
 });

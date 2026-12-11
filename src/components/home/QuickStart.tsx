@@ -188,8 +188,8 @@ export default function QuickStart() {
             <h1 ref={headingRef} tabIndex={-1} className="page-title outline-none">Dateien umwandeln</h1>
             <p className="page-lead mx-auto">Legen Sie Dateien ab und wählen Sie direkt die Ausgabe. Hochgeladen wird erst nach „Konvertieren“.</p>
           </div>
-          <DropZone variant={rows.length ? 'default' : 'hero'} accept={ACCEPT} disabled={!hydrated || running} buttonRef={pickRef} buttonLabel={rows.length ? 'Weitere Dateien hinzufügen' : 'Dateien auswählen'} onFiles={addFiles} title="Dateien hierher ziehen">
-            <p>Bilder, PDF, Audio, Video, Markdown (.md, .markdown, UTF-8) und Excel (.xlsx, .xlsm). Die Erkennung läuft in Ihrem Browser; hochgeladen wird erst, wenn Sie ausdrücklich starten. Höchstens {Math.min(image.limits.maxFiles, audio.limits.maxFiles)} Dateien; Bilder bis {formatBytes(image.limits.maxFileBytes)}, Audio bis {formatBytes(audio.limits.maxFileBytes)}, Markdown bis 2 MB, Excel bis 20 MB.</p>
+          <DropZone variant={rows.length ? 'compact' : 'hero'} accept={ACCEPT} disabled={!hydrated || running} buttonRef={pickRef} buttonLabel={rows.length ? 'Weitere Dateien hinzufügen' : 'Dateien auswählen'} onFiles={addFiles} title="Dateien hierher ziehen">
+            {rows.length ? <p>Bilder, PDF, Audio, Video, Markdown, Excel · höchstens {Math.min(image.limits.maxFiles, audio.limits.maxFiles)} Dateien</p> : <p>Bilder, PDF, Audio, Video, Markdown (.md, .markdown, UTF-8) und Excel (.xlsx, .xlsm). Die Erkennung läuft in Ihrem Browser; hochgeladen wird erst, wenn Sie ausdrücklich starten. Höchstens {Math.min(image.limits.maxFiles, audio.limits.maxFiles)} Dateien; Bilder bis {formatBytes(image.limits.maxFileBytes)}, Audio bis {formatBytes(audio.limits.maxFileBytes)}, Markdown bis 2 MB, Excel bis 20 MB.</p>}
           </DropZone>
           {rows.length > 0 && <section aria-label="Ausgewählte Dateien" className="flex min-w-0 flex-col gap-4">
             <h2 className="text-lg font-semibold">Dateien und Ausgabe</h2>
