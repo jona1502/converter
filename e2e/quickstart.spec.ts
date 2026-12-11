@@ -159,6 +159,47 @@ test('Bild: direkte Konvertierung hält Ergebnis und Skalieren erhält Auswahl',
   expect(uploads).toHaveLength(1);
 });
 
+test('Nach einer fertigen Datei verschwindet Konvertieren und es gibt keinen doppelten Download', async ({ page }) => {
+  await open(page);
+  await choose(page, png());
+  await action(page, 'Konvertieren').click();
+  await expect(rows(page).getByRole('link', { name: /Herunterladen/ })).toBeVisible();
+  await expect(action(page, 'Konvertieren')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Alle herunterladen/ })).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('link', { name: /Herunterladen/ })).toHaveCount(1);
+  await expect(page.getByRole('status').last()).toHaveText('Alle 1 Dateien fertig.');
+});
+
+test('Nach zwei fertigen Dateien gibt es ein großes ZIP statt Konvertieren', async ({ page }) => {
+  await open(page);
+  await choose(page, [png(), png('zweites.png')]);
+  await expect(rows(page)).toHaveCount(2);
+  await action(page, 'Konvertieren').click();
+  await expect(rows(page).nth(1).getByRole('link', { name: /Herunterladen/ })).toBeVisible();
+  await expect(action(page, 'Konvertieren')).toHaveCount(0);
+  const zip = page.getByRole('link', { name: /Alle herunterladen/ });
+  await expect(zip).toBeVisible();
+  await expect(zip).toHaveAttribute('download', 'ergebnisse.zip');
+  await expect(zip).toHaveAttribute('href', /^\/api\/v1\/jobs\/archive\?job_id=quick-\d&job_id=quick-\d$/);
+  await expect(zip).toHaveClass(/btn-primary/);
+  await expect(page.getByRole('status').last()).toHaveText('Alle 2 Dateien fertig.');
+});
+
+test('Geänderte Ausgabe einer fertigen Datei bringt Konvertieren zurück', async ({ page }) => {
+  await open(page);
+  await choose(page, [png(), png('zweites.png')]);
+  await action(page, 'Konvertieren').click();
+  await expect(page.getByRole('link', { name: /Alle herunterladen/ })).toBeVisible();
+  await expect(action(page, 'Konvertieren')).toHaveCount(0);
+  await output(page).selectOption('webp');
+  await expect(action(page, 'Konvertieren')).toBeEnabled();
+  await expect(page.getByRole('link', { name: /Alle herunterladen/ })).toHaveCount(0);
+  await action(page, 'Konvertieren').click();
+  await expect(rows(page).nth(0).getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'beispiel.webp');
+  await expect(action(page, 'Konvertieren')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Alle herunterladen/ })).toBeVisible();
+});
+
 test('PDF: nur Komprimieren, Werkzeug übernimmt Datei ohne vorzeitigen Upload', async ({ page }) => {
   const { uploads } = await open(page);
   await choose(page, pdf());
