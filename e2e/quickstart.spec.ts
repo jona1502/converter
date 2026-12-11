@@ -167,7 +167,7 @@ test('Nach einer fertigen Datei verschwindet Konvertieren und es gibt keinen dop
   await expect(action(page, 'Konvertieren')).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Alle herunterladen/ })).toHaveCount(0);
   await expect(page.getByRole('main').getByRole('link', { name: /Herunterladen/ })).toHaveCount(1);
-  await expect(page.getByRole('status').last()).toHaveText('Alle 1 Dateien fertig.');
+  await expect(page.getByRole('status').last()).toHaveText('Die Datei ist fertig.');
 });
 
 test('Nach zwei fertigen Dateien gibt es ein großes ZIP statt Konvertieren', async ({ page }) => {
