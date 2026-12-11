@@ -211,7 +211,6 @@ export default function QuickStart() {
                     {row.note && !message && <p className="hint break-words">{row.note}</p>}
                     {message && <p className="hint break-words">{message}</p>}
                     {unsupported && <p className="hint">Die Konvertierung ist derzeit nicht verfügbar. Bitte laden Sie die Seite später erneut.</p>}
-                    {entry?.resultUrl && <p className="mt-2 break-all"><a className="link" href={entry.resultUrl} download={entry.outputName}>Download: {entry.outputName}</a> {entry.result && <span className="text-sm text-muted">({formatBytes(entry.result.size)})</span>}</p>}
                   </div>
                   {formats.length > 0 && !row.message && status !== 'invalid' && <div className="flex min-w-0 flex-col gap-1">
                     <label htmlFor={`output-${row.id}`} className="text-sm font-medium">Ausgabe<span className="sr-only"> für {row.file.name}</span></label>
@@ -220,6 +219,10 @@ export default function QuickStart() {
                     </select>
                   </div>}
                   <button id={`remove-${row.id}`} type="button" className="btn btn-ghost shrink-0 self-start" aria-label={`${row.file.name} entfernen`} onClick={() => remove(row)}>Entfernen</button>
+                  {entry?.resultUrl && <a className="btn btn-primary btn-lg flex w-full min-w-0 items-center justify-center gap-3 text-left" href={entry.resultUrl} download={entry.outputName} aria-label={`Herunterladen: ${entry.outputName}`}>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" /></svg>
+                    <span className="flex min-w-0 flex-col"><span>Herunterladen</span><span className="break-all text-sm font-normal normal-case">{entry.outputName}{entry.result ? ` · ${formatBytes(entry.result.size)}` : ''}</span></span>
+                  </a>}
                   {row.kind === 'image' && !row.message && status !== 'invalid' && <div className="flex w-full flex-wrap gap-3"><button type="button" className="btn btn-ghost" disabled={running} onClick={() => openTool('bilder-komprimieren', row.file)}>Komprimieren</button><button type="button" className="btn btn-ghost" disabled={running} onClick={() => openTool('bilder-skalieren', row.file)}>Skalieren</button></div>}
                   {row.kind === 'pdf' && !row.message && <button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('pdf-komprimieren', row.file)}>PDF komprimieren</button>}
                   {row.kind === 'pdf' && !row.message && rows.filter(other => other.kind === 'pdf' && !other.message).length > 1 && <button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('pdf-zusammenfuehren', row.file, rows.filter(other => other.kind === 'pdf' && !other.message).map(other => other.file))}>PDFs zusammenführen</button>}
