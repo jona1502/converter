@@ -73,6 +73,7 @@ export default function QuickStart() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const pickRef = useRef<HTMLButtonElement>(null);
   const secondaryHeadingRef = useRef<HTMLHeadingElement>(null);
+  const summaryRef = useRef<HTMLParagraphElement>(null);
   const updateRows = (fn: (previous: readonly QueueRow[]) => readonly QueueRow[]) => {
     rowsRef.current = fn(rowsRef.current);
     setRows(rowsRef.current);
@@ -177,8 +178,27 @@ export default function QuickStart() {
       // Typen nacheinander starten: jeder Hook respektiert bereits die Server-Parallelitätsgrenze.
       await image.processAll(entry => ({ format: outputs.get(entry.file) as ImageFormat, quality: 0.85, background: '#ffffff', resize: { mode: 'none' }, icoSizes: DEFAULT_ICO_SIZES }), (entry, options) => entry.probe?.format === options.format ? 'konvertiert' : '', entry => outputs.has(entry.file));
       await audio.processAll(entry => ({ format: outputs.get(entry.file) as AudioFormat, quality: audio.limits.defaultQuality * 100, channels: 'original' }), entry => outputs.has(entry.file));
-    } finally { runningRef.current = false; if (alive.current) setRunning(false); }
+    } finally {
+      runningRef.current = false;
+      if (alive.current) setRunning(false);
+      // Verschwindet „Konvertieren“ nach dem Lauf, geht der Fokus sonst verloren: auf die Zusammenfassung setzen.
+      requestAnimationFrame(() => { if (alive.current && (!document.activeElement || document.activeElement === document.body)) summaryRef.current?.focus(); });
+    }
   };
+  // Fußbereich der Liste: Konvertieren, solange etwas offen ist; danach die Downloads. Ein einzelnes Ergebnis
+  // hat bereits seinen großen Button in der Zeile, daher gibt es dann keine zweite Schaltfläche.
+  const imageResults = rows.filter(row => row.kind === 'image' && entryFor(row)?.resultUrl).length;
+  const audioResults = rows.filter(row => row.kind === 'audio' && entryFor(row)?.resultUrl).length;
+  const resultCount = imageResults + audioResults;
+  const pending = running || rows.some(canProcess);
+  // Jeder Hook archiviert nur seine eigenen Aufträge; bei beiden Typen daher getrennte, ehrlich benannte ZIPs.
+  const mixedResults = imageResults > 0 && audioResults > 0;
+  const zips = pending ? [] : [
+    image.zipUrl ? { href: image.zipUrl, label: mixedResults ? 'Bilder als ZIP' : 'Alle herunterladen (ZIP)' } : null,
+    audio.zipUrl ? { href: audio.zipUrl, label: mixedResults ? 'Audio als ZIP' : 'Alle herunterladen (ZIP)' } : null,
+  ].filter(zip => zip !== null);
+  const doneCount = rows.filter(row => entryFor(row)?.status === 'done').length;
+  const summary = running ? 'Dateien werden konvertiert …' : doneCount === rows.length ? (rows.length === 1 ? 'Die Datei ist fertig.' : `Alle ${rows.length} Dateien fertig.`) : `${doneCount} von ${rows.length} Dateien fertig.`;
   const ToolView = secondary ? TOOL_COMPONENTS[secondary.tool.id] : null;
   return (
     <>
@@ -233,8 +253,9 @@ export default function QuickStart() {
                 </li>;
               })}
             </ul>
-            <button type="button" className="btn btn-primary self-start" disabled={running || !rows.some(canProcess)} onClick={() => void process()}>Konvertieren</button>
-            <p role="status" className="hint">{running ? 'Dateien werden konvertiert …' : `${rows.filter(row => entryFor(row)?.status === 'done').length} von ${rows.length} Dateien fertig.`}</p>
+            {(pending || resultCount === 0) && <button type="button" className="btn btn-primary btn-lg w-full sm:w-auto sm:self-start" disabled={running || !rows.some(canProcess)} onClick={() => void process()}>Konvertieren</button>}
+            {zips.length > 0 && <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">{zips.map(zip => <a key={zip.label} className="btn btn-primary btn-lg w-full sm:w-auto" href={zip.href} download="ergebnisse.zip">{zip.label}</a>)}</div>}
+            <p ref={summaryRef} tabIndex={-1} role="status" className="hint outline-none">{summary}</p>
           </section>}
           <nav aria-label="Werkzeuge im Überblick" className="text-sm text-muted"><ul className="m-0 flex list-none flex-wrap justify-center gap-x-5 gap-y-1 p-0">{LINKED_TOOLS.map(tool => <li key={tool.id}><a href={tool.href} className="link inline-flex min-h-11 items-center">{tool.title}</a></li>)}</ul></nav>
         </div>
