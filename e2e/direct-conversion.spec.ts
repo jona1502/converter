@@ -48,15 +48,15 @@ test('direct queue sends per-file audio outputs, preserves append/remove, skips 
   await expect(rows.nth(1).getByLabel('Ausgabe')).toHaveValue('flac');
   expect(uploads).toEqual([]);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
-  await expect(rows.nth(0).getByRole('link', { name: /Download/ })).toHaveAttribute('download', 'gleich.mp3');
-  await expect(rows.nth(1).getByRole('link', { name: /Download/ })).toHaveAttribute('download', 'gleich.flac');
+  await expect(rows.nth(0).getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'gleich.mp3');
+  await expect(rows.nth(1).getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'gleich.flac');
   expect(uploads).toHaveLength(2);
   expect(uploads[0]).toContain('"format":"mp3"');
   expect(uploads[1]).toContain('"format":"flac"');
   await choose(page, png());
   await rows.nth(2).getByLabel('Ausgabe').selectOption('png');
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
-  await expect(rows.nth(2).getByRole('link', { name: /Download/ })).toHaveAttribute('download', 'bild-konvertiert.png');
+  await expect(rows.nth(2).getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'bild-konvertiert.png');
   expect(uploads).toHaveLength(3);
   expect(uploads[2]).toContain('"tool":"image-convert"');
   expect(uploads[2]).toContain('"format":"png"');
@@ -77,7 +77,7 @@ test('mixed PDF and unknown remain visible without blocking valid image or losin
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0).getByLabel('Ausgabe')).toHaveValue('png');
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
-  await expect(rows.nth(0).getByRole('link', { name: /Download/ })).toBeVisible();
+  await expect(rows.nth(0).getByRole('link', { name: /Herunterladen/ })).toBeVisible();
   expect(uploads).toHaveLength(1);
 });
 
@@ -98,8 +98,8 @@ test('different image outputs reach jobs and one server failure preserves other 
   await rows.nth(1).getByLabel('Ausgabe').selectOption('png');
   expect(uploads).toEqual([]);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
-  await expect(rows.nth(0).getByRole('link', { name: /Download/ })).toHaveAttribute('download', 'eins.webp');
-  await expect(rows.nth(1).getByRole('link', { name: /Download/ })).toHaveAttribute('download', 'zwei-konvertiert.png');
+  await expect(rows.nth(0).getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'eins.webp');
+  await expect(rows.nth(1).getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'zwei-konvertiert.png');
   await expect(rows.nth(2)).toContainText('Fehlgeschlagen');
   expect(uploads).toHaveLength(3);
   expect(uploads[0]).toContain('"format":"webp"');
@@ -113,8 +113,8 @@ test('duplicate names receive unique downloads and removing last row restores pi
   await rows.nth(0).getByLabel('Ausgabe').selectOption('mp3');
   await rows.nth(1).getByLabel('Ausgabe').selectOption('mp3');
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
-  await expect(rows.nth(0).getByRole('link', { name: /Download/ })).toHaveAttribute('download', 'ton.mp3');
-  await expect(rows.nth(1).getByRole('link', { name: /Download/ })).toHaveAttribute('download', 'ton-2.mp3');
+  await expect(rows.nth(0).getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'ton.mp3');
+  await expect(rows.nth(1).getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'ton-2.mp3');
   expect(uploads).toHaveLength(2);
   await rows.nth(1).getByRole('button', { name: /entfernen/i }).click();
   await rows.nth(0).getByRole('button', { name: /entfernen/i }).click();

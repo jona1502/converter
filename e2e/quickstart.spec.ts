@@ -108,8 +108,11 @@ test('Auswahl zeigt Titel, eine Dropzone und höchstens eine Textlinkliste statt
   await expect(page.locator('.card, .card-link, .tool-card')).toHaveCount(0);
   const accept = await page.locator('input[type=file]').getAttribute('accept');
   for (const part of ['.png', '.pdf', 'application/pdf', '.mp3', '.flac']) expect(accept).toContain(part);
+  await expect(page.locator('.drop-zone')).not.toHaveClass(/drop-zone-compact/);
   await choose(page, png());
   await expect(rows(page)).toHaveCount(1);
+  await expect(page.locator('.drop-zone')).toHaveClass(/drop-zone-compact/);
+  await expect(page.getByRole('button', { name: 'Weitere Dateien hinzufügen', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Was soll passieren?' })).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
 });
@@ -141,7 +144,9 @@ test('Bild: direkte Konvertierung hält Ergebnis und Skalieren erhält Auswahl',
   await choose(page, png());
   await output(page).selectOption('webp');
   await action(page, 'Konvertieren').click();
-  await expect(rows(page).getByRole('link', { name: /Download/ })).toHaveAttribute('download', 'beispiel.webp');
+  const download = rows(page).getByRole('link', { name: /Herunterladen/ });
+  await expect(download).toHaveAttribute('download', 'beispiel.webp');
+  await expect(download).toHaveClass(/btn-primary/);
   expect(uploads).toHaveLength(1);
   expect(uploads[0]).toContain('"format":"webp"');
   expect(uploads[0]).toContain('"tool":"image-convert"');
@@ -150,8 +155,49 @@ test('Bild: direkte Konvertierung hält Ergebnis und Skalieren erhält Auswahl',
   await expect(rows(page)).toContainText('beispiel.png');
   await back(page).click();
   await expect(output(page)).toHaveValue('webp');
-  await expect(rows(page).getByRole('link', { name: /Download/ })).toBeVisible();
+  await expect(rows(page).getByRole('link', { name: /Herunterladen/ })).toBeVisible();
   expect(uploads).toHaveLength(1);
+});
+
+test('Nach einer fertigen Datei verschwindet Konvertieren und es gibt keinen doppelten Download', async ({ page }) => {
+  await open(page);
+  await choose(page, png());
+  await action(page, 'Konvertieren').click();
+  await expect(rows(page).getByRole('link', { name: /Herunterladen/ })).toBeVisible();
+  await expect(action(page, 'Konvertieren')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Alle herunterladen/ })).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('link', { name: /Herunterladen/ })).toHaveCount(1);
+  await expect(page.getByRole('status').last()).toHaveText('Die Datei ist fertig.');
+});
+
+test('Nach zwei fertigen Dateien gibt es ein großes ZIP statt Konvertieren', async ({ page }) => {
+  await open(page);
+  await choose(page, [png(), png('zweites.png')]);
+  await expect(rows(page)).toHaveCount(2);
+  await action(page, 'Konvertieren').click();
+  await expect(rows(page).nth(1).getByRole('link', { name: /Herunterladen/ })).toBeVisible();
+  await expect(action(page, 'Konvertieren')).toHaveCount(0);
+  const zip = page.getByRole('link', { name: /Alle herunterladen/ });
+  await expect(zip).toBeVisible();
+  await expect(zip).toHaveAttribute('download', 'ergebnisse.zip');
+  await expect(zip).toHaveAttribute('href', /^\/api\/v1\/jobs\/archive\?job_id=quick-\d&job_id=quick-\d$/);
+  await expect(zip).toHaveClass(/btn-primary/);
+  await expect(page.getByRole('status').last()).toHaveText('Alle 2 Dateien fertig.');
+});
+
+test('Geänderte Ausgabe einer fertigen Datei bringt Konvertieren zurück', async ({ page }) => {
+  await open(page);
+  await choose(page, [png(), png('zweites.png')]);
+  await action(page, 'Konvertieren').click();
+  await expect(page.getByRole('link', { name: /Alle herunterladen/ })).toBeVisible();
+  await expect(action(page, 'Konvertieren')).toHaveCount(0);
+  await output(page).selectOption('webp');
+  await expect(action(page, 'Konvertieren')).toBeEnabled();
+  await expect(page.getByRole('link', { name: /Alle herunterladen/ })).toHaveCount(0);
+  await action(page, 'Konvertieren').click();
+  await expect(rows(page).nth(0).getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'beispiel.webp');
+  await expect(action(page, 'Konvertieren')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Alle herunterladen/ })).toBeVisible();
 });
 
 test('PDF: nur Komprimieren, Werkzeug übernimmt Datei ohne vorzeitigen Upload', async ({ page }) => {
@@ -200,7 +246,7 @@ test('Audio: WAV bietet direkte Ziele und MP3 erreicht tatsächlichen Auftrag', 
   await output(page).selectOption('mp3');
   expect(uploads).toEqual([]);
   await action(page, 'Konvertieren').click();
-  await expect(rows(page).getByRole('link', { name: /Download/ })).toHaveAttribute('download', 'ton.mp3');
+  await expect(rows(page).getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'ton.mp3');
   expect(uploads).toHaveLength(1);
   expect(uploads[0]).toContain('"format":"mp3"');
   expect(uploads[0]).toContain('"tool":"audio-convert"');
@@ -259,7 +305,7 @@ test('Gemischte Typen behalten Optionen und sekundäre PDF-Rückkehr bewahrt Lis
   await expect(output(page)).toHaveValue('webp');
   expect(uploads).toEqual([]);
   await action(page, 'Konvertieren').click();
-  await expect(rows(page).nth(0).getByRole('link', { name: /Download/ })).toBeVisible();
+  await expect(rows(page).nth(0).getByRole('link', { name: /Herunterladen/ })).toBeVisible();
   await expect(rows(page)).toHaveCount(3);
   expect(uploads).toHaveLength(1);
 });
@@ -348,7 +394,7 @@ test('Tastatur: Auswahl, Ausgabe, Start und Entfernen funktionieren ohne Maus', 
   expect(uploads).toEqual([]);
   await page.keyboard.press('Enter');
   await expect(rows(page).getByRole('status')).toHaveText('Fertig');
-  await expect(rows(page).getByRole('link', { name: /Download/ })).toBeVisible();
+  await expect(rows(page).getByRole('link', { name: /Herunterladen/ })).toBeVisible();
   await remove(page).focus();
   await page.keyboard.press('Space');
   await expect(picker(page)).toBeFocused();
@@ -369,7 +415,7 @@ test('Datenschutz: nichts in Web Storage, IndexedDB oder Cache, keine fremden Ho
   await back(page).click();
   expect(uploads).toEqual([]);
   await action(page, 'Konvertieren').click();
-  await expect(rows(page).nth(0).getByRole('link', { name: /Download/ })).toBeVisible();
+  await expect(rows(page).nth(0).getByRole('link', { name: /Herunterladen/ })).toBeVisible();
   expect(uploads).toHaveLength(1);
   expect(await storageWrites(page)).toEqual([]);
   expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
@@ -406,7 +452,7 @@ test('Video: MOV wird erkannt und öffnet Video konvertieren ohne Upload', async
       await expect(output(page)).toBeEnabled();
       expect((await axe(page)).violations).toEqual([]);
       await action(page, 'Konvertieren').click();
-      await expect(rows(page).nth(0).getByRole('link', { name: /Download/ })).toBeVisible();
+      await expect(rows(page).nth(0).getByRole('link', { name: /Herunterladen/ })).toBeVisible();
       expect((await axe(page)).violations).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     });
