@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { toAction, toSettings } from './helpers/steps';
 
 // Die Server-API wird nachgestellt: Geprüft werden Auswahl, Optionen, Ergebnis, Fehler und Sperre
 // ohne ffmpeg. Echte Umwandlungen prüfen die Python- und Go-Tests.
@@ -51,10 +52,12 @@ test('MOV zu MP4: Auswahl bleibt lokal, Start sendet Optionen vor der Datei, Ent
   await page.locator('input[type=file]').setInputFiles(mov());
   const row = page.locator('.file-row');
   await expect(row).toContainText('MOV');
-  const action = page.getByRole('button', { name: 'Konvertieren', exact: true });
-  await expect(action).toBeEnabled();
+  // Das verwendbare Video führt zu den Einstellungen; der Start liegt in Schritt 3.
   await expect(page.getByRole('radio', { name: 'MP4 (Video)' })).toBeChecked();
   await expect(page.getByLabel('MP3-Qualität')).toHaveCount(0);
+  await toAction(page);
+  const action = page.getByRole('button', { name: 'Konvertieren', exact: true });
+  await expect(action).toBeEnabled();
   expect(bodies).toHaveLength(0);
   await action.click();
   const link = row.getByRole('link', { name: /Herunterladen/ });
@@ -85,12 +88,15 @@ test('MP4 zu MP3 sendet die Qualität, WAV nicht', async ({ page }) => {
   const slider = page.getByLabel('MP3-Qualität');
   await expect(slider).toHaveValue('80');
   await slider.fill('60');
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   const row = page.locator('.file-row');
   await expect(row.getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'Clip.mp3');
   expect(options).toEqual(['{"tool":"video-convert","format":"mp3","quality":0.6}']);
+  await toSettings(page);
   await page.getByRole('radio', { name: 'WAV (nur Ton)' }).check();
   await expect(page.getByText('Die Einstellungen wurden geändert.')).toBeVisible();
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   await expect.poll(() => options.length).toBe(2);
   expect(options[1]).toBe('{"tool":"video-convert","format":"wav"}');
@@ -104,6 +110,7 @@ test('Video ohne Tonspur meldet den Fehler deutsch und ohne Download', async ({ 
   ) }));
   await page.locator('input[type=file]').setInputFiles(mp4());
   await page.getByRole('radio', { name: 'MP3 (nur Ton)' }).check();
+  await toAction(page);
   await page.getByRole('button', { name: 'Konvertieren', exact: true }).click();
   await expect(page.locator('.file-row[data-status="error"]')).toContainText('Das Video enthält keine Tonspur.');
   await expect(page.locator('a[download]')).toHaveCount(0);
@@ -115,6 +122,7 @@ test('Fremde Dateien werden vor dem Upload abgelehnt', async ({ page }) => {
   page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/api/v1/jobs')) creates.push(request.url()); });
   await page.locator('input[type=file]').setInputFiles({ name: 'liste.mp4', mimeType: 'video/mp4', buffer: Buffer.from('#EXTM3U\n#EXT-X-VERSION:3\n') });
   await expect(page.locator('.file-row[data-status="invalid"]')).toContainText('kein unterstütztes Video');
+  await toAction(page);
   await expect(page.getByRole('button', { name: 'Konvertieren', exact: true })).toBeDisabled();
   expect(creates).toHaveLength(0);
 });
@@ -122,6 +130,7 @@ test('Fremde Dateien werden vor dem Upload abgelehnt', async ({ page }) => {
 test('Ohne ffmpeg auf dem Server bleibt das Werkzeug gesperrt', async ({ page }) => {
   await open(page, { ...capabilities, tools: [], video: { ...capabilities.video, available: false } }, false);
   await expect(page.getByRole('button', { name: 'Dateien auswählen', exact: true })).toBeDisabled();
+  await toAction(page);
   await expect(page.getByRole('button', { name: 'Konvertieren', exact: true })).toBeDisabled();
   await expect(page.getByRole('alert')).toContainText('Der Verarbeitungsserver ist nicht verfügbar.');
 });
