@@ -15,7 +15,7 @@ import {
   type VideoFormat,
   type VideoSettings,
 } from '../../lib/video';
-import { ActionBar } from './ActionBar';
+import { ActionBar, ResultsActions } from './ActionBar';
 import { DropZone } from './DropZone';
 import { EntryList, MetadataGroup, ResultSummary } from './FileList';
 import { BrowserSupportNotice } from './notices';
@@ -269,6 +269,7 @@ export default function VideoConverter({ initialFiles }: ToolProps) {
         fileCount={counts.total}
         ready={counts.checking === 0 && counts.processable > 0}
         selectionButtonRef={fileButtonRef}
+        resultsActions={<ResultsActions onReset={handleReset} total={counts.total} zipHref={batch.zipUrl} />}
         selection={<>
           <DropZone
             accept={videoAcceptAttribute()}
@@ -297,12 +298,10 @@ export default function VideoConverter({ initialFiles }: ToolProps) {
         action={<ActionBar
           processLabel="Konvertieren"
           onProcess={() => void handleProcess()}
-          onReset={handleReset}
           counts={counts}
           isProcessing={isProcessing}
           progress={batch.progress}
           disabledReason={disabledReason}
-          zipHref={batch.zipUrl}
         />}
         resultsHeadingId={listHeadingId}
         resultNotice={settingsChanged && (
