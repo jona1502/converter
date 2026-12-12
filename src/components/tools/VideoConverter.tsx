@@ -15,7 +15,7 @@ import {
   type VideoFormat,
   type VideoSettings,
 } from '../../lib/video';
-import { ActionBar } from './ActionBar';
+import { ActionBar, ResultsActions } from './ActionBar';
 import { DropZone } from './DropZone';
 import { EntryList, MetadataGroup, ResultSummary } from './FileList';
 import { BrowserSupportNotice } from './notices';
@@ -266,6 +266,10 @@ export default function VideoConverter({ initialFiles }: ToolProps) {
 
       <ToolWorkspace
         selectionTitle="Videos auswählen"
+        fileCount={counts.total}
+        ready={counts.checking === 0 && counts.processable > 0}
+        selectionButtonRef={fileButtonRef}
+        resultsActions={<ResultsActions onReset={handleReset} total={counts.total} zipHref={batch.zipUrl} />}
         selection={<>
           <DropZone
             accept={videoAcceptAttribute()}
@@ -280,11 +284,6 @@ export default function VideoConverter({ initialFiles }: ToolProps) {
               {formatDurationLimit(limits.maxDurationSeconds)} Spieldauer.
             </p>
           </DropZone>
-          {limitMessage && (
-            <p className="notice notice-error" role="alert">
-              {limitMessage}
-            </p>
-          )}
         </>}
         settings={<>
           <VideoFormatChoice value={format} onChange={setFormat} available={ready ? limits.outputFormats : null} disabled={dropDisabled} />
@@ -294,20 +293,25 @@ export default function VideoConverter({ initialFiles }: ToolProps) {
         action={<ActionBar
           processLabel="Konvertieren"
           onProcess={() => void handleProcess()}
-          onReset={handleReset}
           counts={counts}
           isProcessing={isProcessing}
           progress={batch.progress}
           disabledReason={disabledReason}
-          zipHref={batch.zipUrl}
         />}
         resultsHeadingId={listHeadingId}
-        resultNotice={settingsChanged && (
-          <p className="notice notice-warn text-sm">
-            Die Einstellungen wurden geändert. Diese Ergebnisse stammen aus den vorherigen Einstellungen.
-            Konvertieren Sie erneut, damit die Ergebnisse sie übernehmen.
-          </p>
-        )}
+        resultNotice={<>
+          {limitMessage && (
+            <p className="notice notice-error" role="alert">
+              {limitMessage}
+            </p>
+          )}
+          {settingsChanged && (
+            <p className="notice notice-warn text-sm">
+              Die Einstellungen wurden geändert. Diese Ergebnisse stammen aus den vorherigen Einstellungen.
+              Konvertieren Sie erneut, damit die Ergebnisse sie übernehmen.
+            </p>
+          )}
+        </>}
         resultsHint="Nach dem Konvertieren erscheint bei jeder Datei ein Link zum Herunterladen."
         results={<EntryList
           entries={batch.entries}

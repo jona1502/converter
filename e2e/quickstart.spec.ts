@@ -184,6 +184,9 @@ test('Excel: ZIP-Signatur plus Endung öffnet Excel zu CSV ohne vorzeitigen Uplo
   await expect(page).toHaveURL(/#excel-csv$/);
   await expect(page.getByRole('heading', { name: 'Excel zu CSV', exact: true })).toBeVisible();
   await expect(page.getByText('Umsatz.xlsx', { exact: true }).filter({ visible: true })).toBeVisible();
+  // Die übergebene gültige Datei führt zu den Einstellungen; der Start liegt in Schritt 3.
+  await expect(page.getByRole('button', { name: /^2\. Einstellungen/ })).toHaveAttribute('aria-current', 'step');
+  await toAction(page);
   await expect(action(page, 'CSV erstellen')).toBeEnabled();
   expect(uploads).toEqual([]);
 });
@@ -386,6 +389,9 @@ test('Video: MOV wird erkannt und öffnet Video konvertieren ohne Upload', async
   await expect(page).toHaveURL(/#video-konvertieren$/);
   await expect(page.getByRole('heading', { name: 'Video konvertieren', exact: true })).toBeVisible();
   await expect(page.getByText('urlaub.mov', { exact: true }).filter({ visible: true })).toBeVisible();
+  // Die übergebene gültige Datei führt zu den Einstellungen; der Start liegt in Schritt 3.
+  await expect(page.getByRole('button', { name: /^2\. Einstellungen/ })).toHaveAttribute('aria-current', 'step');
+  await toAction(page);
   await expect(action(page, 'Konvertieren')).toBeEnabled();
   expect(uploads).toEqual([]);
   expect(await cspViolations(page)).toEqual([]);
