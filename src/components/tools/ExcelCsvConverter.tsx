@@ -84,11 +84,11 @@ export default function ExcelCsvConverter({ initialFiles }: ToolProps) {
     <BrowserSupportNotice support={support} />
     <ToolWorkspace selectionTitle="Arbeitsmappe auswählen" fileCount={counts.total} ready={counts.checking === 0 && counts.processable > 0} selectionButtonRef={button}
       resultsActions={<ResultsActions onReset={reset} total={counts.total} />}
+      resultNotice={message && <p className="notice notice-error" role="alert">{message}</p>}
       selection={<>
       <DropZone accept={EXCEL_CSV_ACCEPT} multiple={false} disabled={!hydrated || support.status !== 'ready'} onFiles={handleFiles} buttonRef={button} title="Excel-Datei hierher ziehen">
         <p>Eine Excel-Arbeitsmappe (.xlsx oder .xlsm), höchstens {formatBytes(limits.maxFileBytes)}. Das alte Format .xls und passwortgeschützte Mappen werden nicht unterstützt. Die Datei wird erst nach Ihrem ausdrücklichen Start hochgeladen.</p>
       </DropZone>
-      {message && <p className="notice notice-error" role="alert">{message}</p>}
     </>} settings={<>
       <Choice legend="Tabellenblätter" options={SHEET_MODES} value={settings.sheets} disabled={isProcessing} onChange={sheets => change({ sheets })} />
       <Choice legend="Trennzeichen" options={DELIMITERS} value={settings.delimiter} disabled={isProcessing} onChange={delimiter => change({ delimiter })} />
