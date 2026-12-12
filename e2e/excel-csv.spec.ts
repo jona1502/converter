@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { toAction } from './helpers/steps';
 
 // Die Server-API wird nachgestellt: Geprüft werden Bedienung, Optionen, lokale Prüfung, Fehler und Löschung.
 const capabilities = {
@@ -46,11 +47,13 @@ test('Auswahl bleibt lokal; Start sendet Standardoptionen vor der Datei; Entfern
   await page.locator('input[type=file]').setInputFiles({ name: 'Umsatz.xlsx', mimeType: XLSX, buffer: workbook });
   const row = page.locator('.file-row');
   await expect(row).toContainText('Excel-Arbeitsmappe');
-  const action = page.getByRole('button', { name: 'CSV erstellen', exact: true });
-  await expect(action).toBeEnabled();
+  // Die verwendbare Mappe führt zu den Einstellungen; der Start liegt in Schritt 3.
   await expect(page.getByText('Ergebnis: eine CSV-Datei mit dem ersten Tabellenblatt.')).toBeVisible();
   await expect(page.getByRole('radio', { name: /Semikolon/ })).toBeChecked();
   await expect(page.getByRole('radio', { name: /UTF-8 mit BOM/ })).toBeChecked();
+  await toAction(page);
+  const action = page.getByRole('button', { name: 'CSV erstellen', exact: true });
+  await expect(action).toBeEnabled();
   expect(bodies).toHaveLength(0);
   await action.click();
   const link = row.getByRole('link', { name: /Herunterladen/ });
@@ -83,6 +86,7 @@ test('Alle Tabellenblätter mit Komma und ohne BOM ergeben ein ZIP', async ({ pa
   await page.getByRole('radio', { name: /Komma/ }).check();
   await page.getByRole('radio', { name: /UTF-8 ohne BOM/ }).check();
   await expect(page.getByText('Ergebnis: ein ZIP-Archiv mit einer CSV-Datei je Tabellenblatt.')).toBeVisible();
+  await toAction(page);
   await page.getByRole('button', { name: 'CSV erstellen', exact: true }).click();
   const row = page.locator('.file-row');
   await expect(row.getByRole('link', { name: /Herunterladen/ })).toHaveAttribute('download', 'Umsatz-csv.zip');
@@ -102,6 +106,7 @@ test('Altes .xls, geschützte Mappen und fremde Dateien verhindern jeden Upload'
   ] as const) {
     await page.locator('input[type=file]').setInputFiles({ name, mimeType: XLSX, buffer });
     await expect(page.locator('.field-error')).toContainText(text);
+    await toAction(page);
     await expect(button).toBeDisabled();
     await page.getByRole('button', { name: 'Alle entfernen', exact: true }).click();
   }
@@ -112,6 +117,7 @@ test('Serverfehler erscheinen deutsch und ohne Download', async ({ page }) => {
   await open(page);
   await page.route('**/api/v1/jobs', route => route.fulfill({ status: 202, json: job({ state: 'failed', size: null, mime: 'text/csv', downloadName: 'x.csv', downloadUrl: null, details: null, error: { code: 'result-too-large' } }, { state: 'failed', error: { code: 'result-too-large' } }) }));
   await page.locator('input[type=file]').setInputFiles({ name: 'Riesig.xlsx', mimeType: XLSX, buffer: workbook });
+  await toAction(page);
   await page.getByRole('button', { name: 'CSV erstellen', exact: true }).click();
   await expect(page.locator('.file-row[data-status="error"] .field-error')).toContainText('1.000.000 Zellen');
   await expect(page.locator('a[download]')).toHaveCount(0);
@@ -120,5 +126,6 @@ test('Serverfehler erscheinen deutsch und ohne Download', async ({ page }) => {
 test('Ohne bestätigte Probe bleibt das Werkzeug gesperrt', async ({ page }) => {
   await open(page, { ...capabilities, tools: [], spreadsheet: { ...capabilities.spreadsheet, available: false } }, false);
   await expect(page.getByRole('button', { name: 'Dateien auswählen', exact: true })).toBeDisabled();
+  await toAction(page);
   await expect(page.getByRole('button', { name: 'CSV erstellen', exact: true })).toBeDisabled();
 });
