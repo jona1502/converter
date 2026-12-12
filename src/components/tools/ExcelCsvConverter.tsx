@@ -9,7 +9,7 @@ import {
   SHEET_MODES,
   type ExcelCsvSettings,
 } from '../../lib/excel-csv';
-import { ActionBar } from './ActionBar';
+import { ActionBar, ResultsActions } from './ActionBar';
 import { DropZone } from './DropZone';
 import { EntryList, MetadataGroup } from './FileList';
 import { BrowserSupportNotice } from './notices';
@@ -83,6 +83,7 @@ export default function ExcelCsvConverter({ initialFiles }: ToolProps) {
   return <div className="flex flex-col gap-8">
     <BrowserSupportNotice support={support} />
     <ToolWorkspace selectionTitle="Arbeitsmappe auswählen" fileCount={counts.total} ready={counts.checking === 0 && counts.processable > 0} selectionButtonRef={button}
+      resultsActions={<ResultsActions onReset={reset} total={counts.total} />}
       selection={<>
       <DropZone accept={EXCEL_CSV_ACCEPT} multiple={false} disabled={!hydrated || support.status !== 'ready'} onFiles={handleFiles} buttonRef={button} title="Excel-Datei hierher ziehen">
         <p>Eine Excel-Arbeitsmappe (.xlsx oder .xlsm), höchstens {formatBytes(limits.maxFileBytes)}. Das alte Format .xls und passwortgeschützte Mappen werden nicht unterstützt. Die Datei wird erst nach Ihrem ausdrücklichen Start hochgeladen.</p>
@@ -94,7 +95,7 @@ export default function ExcelCsvConverter({ initialFiles }: ToolProps) {
       <Choice legend="Kodierung" options={ENCODINGS} value={settings.encoding} disabled={isProcessing} onChange={encoding => change({ encoding })} />
       <p className="hint">{resultKind(settings) === 'archive' ? 'Ergebnis: ein ZIP-Archiv mit einer CSV-Datei je Tabellenblatt.' : 'Ergebnis: eine CSV-Datei mit dem ersten Tabellenblatt.'} Höchstens {sheetsLabel(limits.maxSheets)}, {limits.maxCells.toLocaleString('de-DE')} Zellen und {formatBytes(limits.maxOutputBytes)} CSV je Auftrag.</p>
       <p className="hint">Übernommen werden die in der Datei gespeicherten Werte: Formeln und Makros werden nie ausgeführt, Formeln ohne gespeichertes Ergebnis bleiben leer. Zahlen erscheinen mit Punkt als Dezimaltrennzeichen, Datumsangaben im ISO-Format (2026-12-08). Zellen, die mit =, +, - oder @ beginnen, werden unverändert übernommen; prüfen Sie fremde Daten, bevor Sie die CSV wieder in einer Tabellenkalkulation öffnen.</p>
-    </>} actionTitle="CSV erstellen" action={<ActionBar processLabel="CSV erstellen" onProcess={() => { setAnnouncement('CSV-Erstellung gestartet.'); void batch.process(settings).then(() => setAnnouncement('Verarbeitung beendet. Ergebnis oder Fehler steht in der Dateiliste.')); }} onReset={reset} counts={counts} isProcessing={isProcessing} progress={batch.progress} disabledReason={disabledReason} />}
+    </>} actionTitle="CSV erstellen" action={<ActionBar processLabel="CSV erstellen" onProcess={() => { setAnnouncement('CSV-Erstellung gestartet.'); void batch.process(settings).then(() => setAnnouncement('Verarbeitung beendet. Ergebnis oder Fehler steht in der Dateiliste.')); }} counts={counts} isProcessing={isProcessing} progress={batch.progress} disabledReason={disabledReason} />}
       resultsHeadingId={heading} resultsHint="Nach dem ausdrücklichen Start erscheint hier Ihre CSV-Datei oder Ihr ZIP-Archiv zum Herunterladen."
       results={<EntryList entries={batch.entries} onRemove={() => { batch.remove(); setMessage(null); setAnnouncement('Datei entfernt.'); }} onEmptied={focus} labelledBy={heading}
         originalPrefix={() => 'Excel-Arbeitsmappe · '} renderResult={renderResult} />} />
