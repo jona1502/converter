@@ -386,6 +386,9 @@ test('Video: MOV wird erkannt und öffnet Video konvertieren ohne Upload', async
   await expect(page).toHaveURL(/#video-konvertieren$/);
   await expect(page.getByRole('heading', { name: 'Video konvertieren', exact: true })).toBeVisible();
   await expect(page.getByText('urlaub.mov', { exact: true }).filter({ visible: true })).toBeVisible();
+  // Die übergebene gültige Datei führt zu den Einstellungen; der Start liegt in Schritt 3.
+  await expect(page.getByRole('button', { name: /^2\. Einstellungen/ })).toHaveAttribute('aria-current', 'step');
+  await toAction(page);
   await expect(action(page, 'Konvertieren')).toBeEnabled();
   expect(uploads).toEqual([]);
   expect(await cspViolations(page)).toEqual([]);
