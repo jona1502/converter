@@ -73,6 +73,7 @@ export default function QuickStart() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const pickRef = useRef<HTMLButtonElement>(null);
   const secondaryHeadingRef = useRef<HTMLHeadingElement>(null);
+  const summaryRef = useRef<HTMLParagraphElement>(null);
   const updateRows = (fn: (previous: readonly QueueRow[]) => readonly QueueRow[]) => {
     rowsRef.current = fn(rowsRef.current);
     setRows(rowsRef.current);
@@ -177,8 +178,27 @@ export default function QuickStart() {
       // Typen nacheinander starten: jeder Hook respektiert bereits die Server-Parallelitätsgrenze.
       await image.processAll(entry => ({ format: outputs.get(entry.file) as ImageFormat, quality: 0.85, background: '#ffffff', resize: { mode: 'none' }, icoSizes: DEFAULT_ICO_SIZES }), (entry, options) => entry.probe?.format === options.format ? 'konvertiert' : '', entry => outputs.has(entry.file));
       await audio.processAll(entry => ({ format: outputs.get(entry.file) as AudioFormat, quality: audio.limits.defaultQuality * 100, channels: 'original' }), entry => outputs.has(entry.file));
-    } finally { runningRef.current = false; if (alive.current) setRunning(false); }
+    } finally {
+      runningRef.current = false;
+      if (alive.current) setRunning(false);
+      // Verschwindet „Konvertieren“ nach dem Lauf, geht der Fokus sonst verloren: auf die Zusammenfassung setzen.
+      requestAnimationFrame(() => { if (alive.current && (!document.activeElement || document.activeElement === document.body)) summaryRef.current?.focus(); });
+    }
   };
+  // Fußbereich der Liste: Konvertieren, solange etwas offen ist; danach die Downloads. Ein einzelnes Ergebnis
+  // hat bereits seinen großen Button in der Zeile, daher gibt es dann keine zweite Schaltfläche.
+  const imageResults = rows.filter(row => row.kind === 'image' && entryFor(row)?.resultUrl).length;
+  const audioResults = rows.filter(row => row.kind === 'audio' && entryFor(row)?.resultUrl).length;
+  const resultCount = imageResults + audioResults;
+  const pending = running || rows.some(canProcess);
+  // Jeder Hook archiviert nur seine eigenen Aufträge; bei beiden Typen daher getrennte, ehrlich benannte ZIPs.
+  const mixedResults = imageResults > 0 && audioResults > 0;
+  const zips = pending ? [] : [
+    image.zipUrl ? { href: image.zipUrl, label: mixedResults ? 'Bilder als ZIP' : 'Alle herunterladen (ZIP)' } : null,
+    audio.zipUrl ? { href: audio.zipUrl, label: mixedResults ? 'Audio als ZIP' : 'Alle herunterladen (ZIP)' } : null,
+  ].filter(zip => zip !== null);
+  const doneCount = rows.filter(row => entryFor(row)?.status === 'done').length;
+  const summary = running ? 'Dateien werden konvertiert …' : doneCount === rows.length ? (rows.length === 1 ? 'Die Datei ist fertig.' : `Alle ${rows.length} Dateien fertig.`) : `${doneCount} von ${rows.length} Dateien fertig.`;
   const ToolView = secondary ? TOOL_COMPONENTS[secondary.tool.id] : null;
   return (
     <>
@@ -188,8 +208,8 @@ export default function QuickStart() {
             <h1 ref={headingRef} tabIndex={-1} className="page-title outline-none">Dateien umwandeln</h1>
             <p className="page-lead mx-auto">Legen Sie Dateien ab und wählen Sie direkt die Ausgabe. Hochgeladen wird erst nach „Konvertieren“.</p>
           </div>
-          <DropZone variant={rows.length ? 'default' : 'hero'} accept={ACCEPT} disabled={!hydrated || running} buttonRef={pickRef} buttonLabel={rows.length ? 'Weitere Dateien hinzufügen' : 'Dateien auswählen'} onFiles={addFiles} title="Dateien hierher ziehen">
-            <p>Bilder, PDF, Audio, Video, Markdown (.md, .markdown, UTF-8) und Excel (.xlsx, .xlsm). Die Erkennung läuft in Ihrem Browser; hochgeladen wird erst, wenn Sie ausdrücklich starten. Höchstens {Math.min(image.limits.maxFiles, audio.limits.maxFiles)} Dateien; Bilder bis {formatBytes(image.limits.maxFileBytes)}, Audio bis {formatBytes(audio.limits.maxFileBytes)}, Markdown bis 2 MB, Excel bis 20 MB.</p>
+          <DropZone variant={rows.length ? 'compact' : 'hero'} accept={ACCEPT} disabled={!hydrated || running} buttonRef={pickRef} buttonLabel={rows.length ? 'Weitere Dateien hinzufügen' : 'Dateien auswählen'} onFiles={addFiles} title="Dateien hierher ziehen">
+            {rows.length ? <p>Bilder, PDF, Audio, Video, Markdown, Excel · höchstens {Math.min(image.limits.maxFiles, audio.limits.maxFiles)} Dateien</p> : <p>Bilder, PDF, Audio, Video, Markdown (.md, .markdown, UTF-8) und Excel (.xlsx, .xlsm). Die Erkennung läuft in Ihrem Browser; hochgeladen wird erst, wenn Sie ausdrücklich starten. Höchstens {Math.min(image.limits.maxFiles, audio.limits.maxFiles)} Dateien; Bilder bis {formatBytes(image.limits.maxFileBytes)}, Audio bis {formatBytes(audio.limits.maxFileBytes)}, Markdown bis 2 MB, Excel bis 20 MB.</p>}
           </DropZone>
           {rows.length > 0 && <section aria-label="Ausgewählte Dateien" className="flex min-w-0 flex-col gap-4">
             <h2 className="text-lg font-semibold">Dateien und Ausgabe</h2>
@@ -211,7 +231,6 @@ export default function QuickStart() {
                     {row.note && !message && <p className="hint break-words">{row.note}</p>}
                     {message && <p className="hint break-words">{message}</p>}
                     {unsupported && <p className="hint">Die Konvertierung ist derzeit nicht verfügbar. Bitte laden Sie die Seite später erneut.</p>}
-                    {entry?.resultUrl && <p className="mt-2 break-all"><a className="link" href={entry.resultUrl} download={entry.outputName}>Download: {entry.outputName}</a> {entry.result && <span className="text-sm text-muted">({formatBytes(entry.result.size)})</span>}</p>}
                   </div>
                   {formats.length > 0 && !row.message && status !== 'invalid' && <div className="flex min-w-0 flex-col gap-1">
                     <label htmlFor={`output-${row.id}`} className="text-sm font-medium">Ausgabe<span className="sr-only"> für {row.file.name}</span></label>
@@ -220,6 +239,10 @@ export default function QuickStart() {
                     </select>
                   </div>}
                   <button id={`remove-${row.id}`} type="button" className="btn btn-ghost shrink-0 self-start" aria-label={`${row.file.name} entfernen`} onClick={() => remove(row)}>Entfernen</button>
+                  {entry?.resultUrl && <a className="btn btn-primary btn-lg flex w-full min-w-0 items-center justify-center gap-3 text-left" href={entry.resultUrl} download={entry.outputName} aria-label={`Herunterladen: ${entry.outputName}`}>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" /></svg>
+                    <span className="flex min-w-0 flex-col"><span>Herunterladen</span><span className="break-all text-sm font-normal normal-case">{entry.outputName}{entry.result ? ` · ${formatBytes(entry.result.size)}` : ''}</span></span>
+                  </a>}
                   {row.kind === 'image' && !row.message && status !== 'invalid' && <div className="flex w-full flex-wrap gap-3"><button type="button" className="btn btn-ghost" disabled={running} onClick={() => openTool('bilder-komprimieren', row.file)}>Komprimieren</button><button type="button" className="btn btn-ghost" disabled={running} onClick={() => openTool('bilder-skalieren', row.file)}>Skalieren</button></div>}
                   {row.kind === 'pdf' && !row.message && <button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('pdf-komprimieren', row.file)}>PDF komprimieren</button>}
                   {row.kind === 'pdf' && !row.message && rows.filter(other => other.kind === 'pdf' && !other.message).length > 1 && <button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('pdf-zusammenfuehren', row.file, rows.filter(other => other.kind === 'pdf' && !other.message).map(other => other.file))}>PDFs zusammenführen</button>}
@@ -230,8 +253,9 @@ export default function QuickStart() {
                 </li>;
               })}
             </ul>
-            <button type="button" className="btn btn-primary self-start" disabled={running || !rows.some(canProcess)} onClick={() => void process()}>Konvertieren</button>
-            <p role="status" className="hint">{running ? 'Dateien werden konvertiert …' : `${rows.filter(row => entryFor(row)?.status === 'done').length} von ${rows.length} Dateien fertig.`}</p>
+            {(pending || resultCount === 0) && <button type="button" className="btn btn-primary btn-lg w-full sm:w-auto sm:self-start" disabled={running || !rows.some(canProcess)} onClick={() => void process()}>Konvertieren</button>}
+            {zips.length > 0 && <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">{zips.map(zip => <a key={zip.label} className="btn btn-primary btn-lg w-full sm:w-auto" href={zip.href} download="ergebnisse.zip">{zip.label}</a>)}</div>}
+            <p ref={summaryRef} tabIndex={-1} role="status" className="hint outline-none">{summary}</p>
           </section>}
           <nav aria-label="Werkzeuge im Überblick" className="text-sm text-muted"><ul className="m-0 flex list-none flex-wrap justify-center gap-x-5 gap-y-1 p-0">{LINKED_TOOLS.map(tool => <li key={tool.id}><a href={tool.href} className="link inline-flex min-h-11 items-center">{tool.title}</a></li>)}</ul></nav>
         </div>
