@@ -266,6 +266,9 @@ export default function VideoConverter({ initialFiles }: ToolProps) {
 
       <ToolWorkspace
         selectionTitle="Videos auswählen"
+        fileCount={counts.total}
+        ready={counts.checking === 0 && counts.processable > 0}
+        selectionButtonRef={fileButtonRef}
         selection={<>
           <DropZone
             accept={videoAcceptAttribute()}
