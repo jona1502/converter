@@ -284,11 +284,6 @@ export default function VideoConverter({ initialFiles }: ToolProps) {
               {formatDurationLimit(limits.maxDurationSeconds)} Spieldauer.
             </p>
           </DropZone>
-          {limitMessage && (
-            <p className="notice notice-error" role="alert">
-              {limitMessage}
-            </p>
-          )}
         </>}
         settings={<>
           <VideoFormatChoice value={format} onChange={setFormat} available={ready ? limits.outputFormats : null} disabled={dropDisabled} />
@@ -304,12 +299,19 @@ export default function VideoConverter({ initialFiles }: ToolProps) {
           disabledReason={disabledReason}
         />}
         resultsHeadingId={listHeadingId}
-        resultNotice={settingsChanged && (
-          <p className="notice notice-warn text-sm">
-            Die Einstellungen wurden geändert. Diese Ergebnisse stammen aus den vorherigen Einstellungen.
-            Konvertieren Sie erneut, damit die Ergebnisse sie übernehmen.
-          </p>
-        )}
+        resultNotice={<>
+          {limitMessage && (
+            <p className="notice notice-error" role="alert">
+              {limitMessage}
+            </p>
+          )}
+          {settingsChanged && (
+            <p className="notice notice-warn text-sm">
+              Die Einstellungen wurden geändert. Diese Ergebnisse stammen aus den vorherigen Einstellungen.
+              Konvertieren Sie erneut, damit die Ergebnisse sie übernehmen.
+            </p>
+          )}
+        </>}
         resultsHint="Nach dem Konvertieren erscheint bei jeder Datei ein Link zum Herunterladen."
         results={<EntryList
           entries={batch.entries}
