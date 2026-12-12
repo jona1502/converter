@@ -213,7 +213,7 @@ def test_cpu_limit_kills_busy_loop() -> None:
 def _state(pid: int) -> str | None:
     try:
         stat = Path(f"/proc/{pid}/stat").read_text()
-    except FileNotFoundError:
+    except (FileNotFoundError, ProcessLookupError):  # ESRCH: zwischen open und read abgeräumt
         return None
     return stat.rsplit(")", 1)[1].split()[0]
 
