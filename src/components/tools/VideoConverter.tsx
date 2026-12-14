@@ -15,7 +15,7 @@ import {
   type VideoFormat,
   type VideoSettings,
 } from '../../lib/video';
-import { ActionBar, ResultsActions } from './ActionBar';
+import { ActionBar, ResultsActions, runFinished } from './ActionBar';
 import { DropZone } from './DropZone';
 import { EntryList, MetadataGroup, ResultSummary } from './FileList';
 import { BrowserSupportNotice } from './notices';
@@ -74,7 +74,7 @@ function Mp3Quality({ value, onChange }: { value: number; onChange: (percent: nu
     <div className="field">
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="label">MP3-Qualität</label>
-        <output htmlFor={id} className="rounded-lg border border-border bg-surface px-2 py-1 text-sm font-semibold tabular-nums">
+        <output htmlFor={id} className="rounded-control border border-border bg-surface-muted px-2 py-1 font-mono text-[0.8125rem] tabular-nums">
           {value} %
         </output>
       </div>
@@ -109,15 +109,15 @@ function renderResult(entry: VideoEntry) {
       original={
         <MetadataGroup label="Original">
           {entry.inputFormat && <div><dt>Format</dt><dd>{VIDEO_INPUT_INFO[entry.inputFormat].label}</dd></div>}
-          <div><dt>Größe</dt><dd>{formatBytes(entry.size)}</dd></div>
+          <div><dt>Größe</dt><dd className="font-mono tabular-nums">{formatBytes(entry.size)}</dd></div>
         </MetadataGroup>
       }
       result={
         <MetadataGroup label="Ergebnis">
           <div><dt>Format</dt><dd>{VIDEO_FORMAT_INFO[result.format].label}</dd></div>
-          {result.durationSeconds !== undefined && result.durationSeconds >= 0 && <div><dt>Dauer</dt><dd className="tabular-nums">{formatDuration(result.durationSeconds)}</dd></div>}
+          {result.durationSeconds !== undefined && result.durationSeconds >= 0 && <div><dt>Dauer</dt><dd className="font-mono tabular-nums">{formatDuration(result.durationSeconds)}</dd></div>}
           {result.format === 'mp4' && <div><dt>Verfahren</dt><dd>{result.remuxed ? 'Umverpackt, ohne Neukodierung' : 'Neu kodiert'}</dd></div>}
-          <div><dt>Größe</dt><dd>{formatBytes(result.size)}</dd></div>
+          <div><dt>Größe</dt><dd className="font-mono tabular-nums">{formatBytes(result.size)}</dd></div>
         </MetadataGroup>
       }
     />
@@ -264,7 +264,7 @@ export default function VideoConverter({ initialFiles }: ToolProps) {
     <div className="flex flex-col gap-8">
       <BrowserSupportNotice support={support} />
 
-      <ToolWorkspace
+      <ToolWorkspace finished={runFinished(batch.progress, batch.isProcessing)}
         selectionTitle="Videos auswählen"
         fileCount={counts.total}
         ready={counts.checking === 0 && counts.processable > 0}

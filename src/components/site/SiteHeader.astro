@@ -37,32 +37,32 @@ const current = Astro.url.pathname.replace(/\/+$/, '') || '/';
 </header>
 
 <style>
-  /* Wie die Muhr-Kopfzeile: schwarz, Haarlinie unten, Wortmarke und Navigation in gesperrten Großbuchstaben. */
+  /* Helle Leiste mit Haarlinie unten (nav-bar der Vorlage): Wortmarke links, Menüs als Ghost-Pillen, Dropdown als Karte mit Modalschatten. */
   .site-header { position: relative; z-index: 40; border-bottom: 1px solid var(--color-border); background: var(--color-header-solid); }
-  .header-inner { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding-top: .375rem; padding-bottom: .375rem; max-width: 72rem; }
-  .brand { display: inline-flex; align-items: center; gap: .6rem; min-height: 2.75rem; margin-right: auto; color: var(--color-ink); text-decoration: none; font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; letter-spacing: .06em; line-height: 1; text-transform: uppercase; white-space: nowrap; }
-  .brand img { flex: none; }
+  .header-inner { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; min-height: 4rem; padding-top: .375rem; padding-bottom: .375rem; max-width: 72rem; }
+  .brand { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin-right: auto; color: var(--color-ink); text-decoration: none; font-size: 1rem; font-weight: 600; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
+  .brand img { flex: none; border-radius: 6px; }
   .brand:hover { color: var(--color-ink); }
-  .nav-groups { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; padding: 0; list-style: none; }
+  .nav-groups { display: flex; flex-wrap: wrap; gap: .125rem; margin: 0; padding: 0; list-style: none; }
   .nav-group { position: relative; }
   .nav-panel { margin: 0; padding: 0; list-style: none; }
-  .nav-label { display: block; padding: .5rem .75rem 0; color: var(--color-muted); font-size: .6875rem; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
+  .nav-label { display: block; padding: .5rem .75rem 0; color: var(--color-muted); font-family: var(--font-mono); font-size: .75rem; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
   .main-nav .nav-trigger { display: none; }
-  /* Einträge gedämpft; Überfahren und aktive Seite in Weiß, aktive Seite zusätzlich mit Linie unten. */
-  .nav-panel a, .nav-trigger, .menu-toggle { display: flex; align-items: center; min-height: 2.75rem; padding: .625rem .75rem; color: var(--color-muted); font-size: .75rem; line-height: 1.4; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; overflow-wrap: anywhere; }
+  /* Einträge gedämpft; Überfahren und aktive Seite in Tinte. */
+  .nav-panel a, .nav-trigger, .menu-toggle { display: flex; align-items: center; min-height: 2.75rem; padding: .5rem .75rem; border-radius: 6px; color: var(--color-muted); font-size: .875rem; line-height: 1.43; font-weight: 400; letter-spacing: -.01em; text-decoration: none; overflow-wrap: anywhere; }
   /* Auslöser: eine Zeile, nie umbrechen oder schrumpfen. Links im Panel und der Menü-Button dürfen umbrechen. */
-  .nav-trigger { flex: none; padding-left: .5rem; padding-right: .5rem; letter-spacing: .06em; white-space: nowrap; overflow-wrap: normal; }
-  .nav-trigger, .menu-toggle { gap: .4rem; border: 0; background: transparent; cursor: pointer; }
-  .nav-panel a:hover, .nav-trigger:hover, .menu-toggle:hover { color: var(--color-ink); }
-  .nav-trigger[aria-expanded="true"], .menu-toggle[aria-expanded="true"] { color: var(--color-ink); }
-  .nav-panel a[aria-current] { color: var(--color-ink); font-weight: 600; box-shadow: inset 2px 0 0 var(--color-ink); }
-  .nav-trigger { gap: .25rem; }
+  .nav-trigger { flex: none; border-radius: 9999px; white-space: nowrap; overflow-wrap: normal; }
+  .nav-trigger, .menu-toggle { gap: .25rem; border: 0; background: transparent; cursor: pointer; }
+  .nav-panel a:hover, .nav-trigger:hover, .menu-toggle:hover { color: var(--color-ink); background: var(--color-fill); }
+  .nav-trigger[aria-expanded="true"], .menu-toggle[aria-expanded="true"] { color: var(--color-ink); background: var(--color-fill); }
+  .nav-panel a[aria-current] { color: var(--color-ink); font-weight: 500; background: var(--color-fill); }
   .nav-trigger svg { flex: none; }
   .nav-trigger svg, .menu-toggle svg { color: currentColor; }
   .nav-trigger[aria-expanded="true"] svg, .menu-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
   @media (prefers-reduced-motion: no-preference) {
-    .nav-trigger svg, .menu-toggle svg { transition: transform .25s ease; }
+    .nav-trigger svg, .menu-toggle svg { transition: transform .2s ease; }
   }
+  .menu-toggle { border: 1px solid var(--color-border-strong); background: var(--color-surface); color: var(--color-ink); font-weight: 500; }
   .menu-toggle[hidden] { display: none; }
 
   /* Schmal: Navigation als einfache Liste unter der Kopfzeile, mit Skript hinter dem Menü-Button. */
@@ -78,14 +78,13 @@ const current = Astro.url.pathname.replace(/\/+$/, '') || '/';
     .main-nav { margin-right: auto; }
     .nav-groups { flex-wrap: nowrap; }
     .menu-toggle, .menu-toggle[hidden] { display: none; }
-    /* Mit Skript: Dropdown als schwarze Fläche mit Haarlinie, eckig, ohne Schatten. */
+    /* Mit Skript: Dropdown als Karte (12 px Radius, Haarlinie, Modalschatten). */
     .main-nav[data-js] .nav-label { display: none; }
     .main-nav[data-js] .nav-trigger { display: flex; }
-    .main-nav[data-js] .nav-panel { display: none; position: absolute; left: 0; top: calc(100% + .75rem); width: max-content; min-width: 14rem; max-width: min(22rem, calc(100vw - 2rem)); padding: .5rem 0; border: 1px solid var(--color-border-strong); background: var(--color-canvas); }
+    .main-nav[data-js] .nav-panel { display: none; position: absolute; left: 0; top: calc(100% + .5rem); width: max-content; min-width: 14rem; max-width: min(22rem, calc(100vw - 2rem)); padding: .25rem; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-panel); box-shadow: var(--shadow-panel); }
     /* Die letzten zwei Panels öffnen rechtsbündig, damit sie nie über den Rand ragen. */
     .main-nav[data-js] .nav-group:nth-last-child(-n+2) .nav-panel { left: auto; right: 0; }
-    .main-nav[data-js] .nav-panel a { padding-left: 1rem; padding-right: 1rem; }
-    .main-nav[data-js] .nav-panel a:hover { background: var(--color-fill); }
+    .main-nav[data-js] .nav-panel a { padding-left: .75rem; padding-right: .75rem; color: var(--color-ink); }
     .main-nav[data-js] .nav-group[data-open] .nav-panel { display: block; }
     /* Ohne Skript: Gruppen nebeneinander, Beschriftung über den Links. */
     .main-nav:not([data-js]) .nav-groups { gap: 1rem; }

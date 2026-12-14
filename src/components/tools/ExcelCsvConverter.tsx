@@ -9,7 +9,7 @@ import {
   SHEET_MODES,
   type ExcelCsvSettings,
 } from '../../lib/excel-csv';
-import { ActionBar, ResultsActions } from './ActionBar';
+import { ActionBar, ResultsActions, runFinished } from './ActionBar';
 import { DropZone } from './DropZone';
 import { EntryList, MetadataGroup } from './FileList';
 import { BrowserSupportNotice } from './notices';
@@ -41,14 +41,14 @@ function renderResult(entry: ExcelCsvEntry) {
   return <div className="file-result">
     <MetadataGroup label="Ergebnis">
       <div><dt>Format</dt><dd>{result.archive ? `ZIP mit ${result.sheetCount} CSV-${result.sheetCount === 1 ? 'Datei' : 'Dateien'}` : 'CSV-Datei'}</dd></div>
-      <div><dt>Tabellenblätter</dt><dd>{result.sheetCount} von {result.sourceSheetCount}</dd></div>
-      <div><dt>Zeilen</dt><dd>{result.rowCount.toLocaleString('de-DE')}</dd></div>
+      <div><dt>Tabellenblätter</dt><dd className="font-mono tabular-nums">{result.sheetCount} von {result.sourceSheetCount}</dd></div>
+      <div><dt>Zeilen</dt><dd className="font-mono tabular-nums">{result.rowCount.toLocaleString('de-DE')}</dd></div>
       <div><dt>Trennzeichen</dt><dd>{delimiterLabel(result.settings.delimiter)}</dd></div>
       <div><dt>Kodierung</dt><dd>{result.settings.encoding === 'utf-8-sig' ? 'UTF-8 mit BOM' : 'UTF-8'}</dd></div>
-      <div><dt>Größe</dt><dd>{formatBytes(result.size)}</dd></div>
+      <div><dt>Größe</dt><dd className="font-mono tabular-nums">{formatBytes(result.size)}</dd></div>
       <div><dt>Dateiname</dt><dd className="break-all">{entry.outputName}</dd></div>
     </MetadataGroup>
-    <a className="btn btn-secondary max-w-full whitespace-normal break-all" href={entry.resultUrl} download={entry.outputName}>
+    <a className="btn btn-primary max-w-full whitespace-normal break-all" href={entry.resultUrl} download={entry.outputName}>
       Herunterladen<span className="sr-only">: {entry.outputName}</span>
     </a>
     {entry.expiresAt && <p className="hint">Verfügbar bis <time dateTime={entry.expiresAt}>{new Date(entry.expiresAt).toLocaleString('de-DE')}</time>.</p>}
@@ -82,7 +82,7 @@ export default function ExcelCsvConverter({ initialFiles }: ToolProps) {
   const change = (changes: Partial<ExcelCsvSettings>) => setSettings(current => ({ ...current, ...changes }));
   return <div className="flex flex-col gap-8">
     <BrowserSupportNotice support={support} />
-    <ToolWorkspace selectionTitle="Arbeitsmappe auswählen" fileCount={counts.total} ready={counts.checking === 0 && counts.processable > 0} selectionButtonRef={button}
+    <ToolWorkspace finished={runFinished(batch.progress, isProcessing)} selectionTitle="Arbeitsmappe auswählen" fileCount={counts.total} ready={counts.checking === 0 && counts.processable > 0} selectionButtonRef={button}
       resultsActions={<ResultsActions onReset={reset} total={counts.total} />}
       resultNotice={message && <p className="notice notice-error" role="alert">{message}</p>}
       selection={<>

@@ -9,7 +9,7 @@ import {
   imagePdfPageLabel,
   type ImagePdfSettings,
 } from '../../lib/imagepdf';
-import { ActionBar, ResultsActions } from './ActionBar';
+import { ActionBar, ResultsActions, runFinished } from './ActionBar';
 import { DropZone } from './DropZone';
 import { formatDimensions, MetadataGroup } from './FileList';
 import { formatLabel } from './formats';
@@ -137,7 +137,7 @@ function JobResult({ job, name }: { job: ImagePdfJob; name: string }) {
         <div><dt>Größe</dt><dd>{formatBytes(job.result.size)}</dd></div>
         <div><dt>Dateiname</dt><dd className="break-all">{job.outputName}</dd></div>
       </MetadataGroup>
-      <a className="btn btn-secondary max-w-full whitespace-normal break-all" href={job.resultUrl} download={job.outputName}>
+      <a className="btn btn-primary max-w-full whitespace-normal break-all" href={job.resultUrl} download={job.outputName}>
         Herunterladen<span className="sr-only">: {job.outputName}</span>
       </a>
       {job.expiresAt && <p className="hint">Verfügbar bis <time dateTime={job.expiresAt}>{new Date(job.expiresAt).toLocaleString('de-DE')}</time>.</p>}
@@ -210,7 +210,7 @@ export default function ImagePdfConverter({ initialFiles }: ToolProps) {
 
   return <div className="flex flex-col gap-4">
     <BrowserSupportNotice support={support} unavailable={UNAVAILABLE} />
-    <ToolWorkspace selectionTitle="Bilder auswählen und ordnen" fileCount={counts.total}
+    <ToolWorkspace finished={runFinished(batch.progress, isProcessing)} selectionTitle="Bilder auswählen und ordnen" fileCount={counts.total}
       ready={counts.total > 0 && counts.checking === 0 && counts.invalid === 0 && !batch.selectionProblem} selectionButtonRef={button}
       resultsActions={<ResultsActions onReset={reset} total={counts.total} />}
       resultNotice={message && <p className="notice notice-error" role="alert">{message}</p>}

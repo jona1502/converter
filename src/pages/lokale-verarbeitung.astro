@@ -4,7 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 <BaseLayout title="Dateiverarbeitung" description="Upload nach ausdrücklichem Start, temporäre Serverspeicherung und befristete Downloads: So werden Ihre Dateien verarbeitet.">
   <article class="page-container-narrow">
     <header>
-      <p class="page-eyebrow mb-2">Nutzung und Daten</p>
+      <p class="page-eyebrow mb-3">Nutzung und Daten</p>
       <h1 class="page-title">Dateiverarbeitung</h1>
       <p class="page-lead">Die Werkzeuge verarbeiten Ihre Dateien auf dem Server. Hier erfahren Sie, wann der Upload beginnt, wie lange Ergebnisse verfügbar sind und was sich an Dateien ändern kann.</p>
     </header>
@@ -75,10 +75,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <style>
   .processing-facts { display: grid; gap: 1rem; }
-  .processing-facts dt { color: var(--color-muted); font-size: .875rem; }
-  .processing-facts dd { margin: .25rem 0 0; font-weight: 600; }
-  .processing-sections { display: grid; gap: 2rem; margin-top: 2rem; }
-  .processing-sections p { margin-top: .75rem; }
+  .processing-facts dt { color: var(--color-muted); font-family: var(--font-mono); font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; }
+  .processing-facts dd { margin: .375rem 0 0; font-weight: 500; letter-spacing: -.01em; }
+  .processing-sections { display: grid; gap: 2.5rem; margin-top: 2.5rem; }
+  .processing-sections p { margin-top: .75rem; max-width: 65ch; line-height: 1.7; }
   .processing-file-notes { display: grid; gap: 1rem; }
   .processing-file-notes > section { min-width: 0; }
   @media (min-width: 640px) {

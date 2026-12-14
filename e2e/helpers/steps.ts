@@ -14,6 +14,9 @@ export const stepButton = (page: Page, step: Step): Locator =>
 
 /** Wechselt über den Schrittknopf zum Schritt und wartet, bis er als aktuell markiert ist. */
 export async function goToStep(page: Page, step: Step): Promise<void> {
+  // Nach einem abgeschlossenen Durchlauf ist die Schrittkarte zugeklappt; „Einstellungen ändern“ öffnet sie wieder.
+  const expand = page.getByRole('button', { name: 'Einstellungen ändern', exact: true });
+  if (await expand.isVisible()) await expand.click();
   await stepButton(page, step).click();
   await expect(stepButton(page, step)).toHaveAttribute('aria-current', 'step');
 }

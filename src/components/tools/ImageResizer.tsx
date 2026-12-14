@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { type ImageFormat, type ProcessOptions, type ResizeOptions } from '../../lib/image';
 import { formatBytes } from '../../lib/format';
-import { ActionBar, ResultsActions } from './ActionBar';
+import { ActionBar, ResultsActions, runFinished } from './ActionBar';
 import { DropZone } from './DropZone';
 import { FileList } from './FileList';
 import { acceptAttribute, INPUT_FORMATS, formatLabel } from './formats';
@@ -46,7 +46,7 @@ export default function ImageResizer({ initialFiles }: ToolProps) {
   const resetAll = () => { batch.reset(); setProcessedKey(null); setLimitMessage(''); buttonRef.current?.focus(); };
   return <div className="flex flex-col gap-4">
     <BrowserSupportNotice support={batch.support} />
-    <ToolWorkspace
+    <ToolWorkspace finished={runFinished(batch.progress, batch.isProcessing)}
       fileCount={batch.counts.total}
       ready={batch.counts.checking === 0 && batch.counts.processable > 0}
       selectionButtonRef={buttonRef}

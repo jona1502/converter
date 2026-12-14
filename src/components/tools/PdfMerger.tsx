@@ -109,7 +109,7 @@ export default function PdfMerger({ initialFiles }: ToolProps) {
 
   return <div className="flex flex-col gap-4">
     <BrowserSupportNotice support={support} unavailable={UNAVAILABLE} />
-    <ToolWorkspace selectionTitle="PDF-Dateien auswählen" fileCount={sources.length}
+    <ToolWorkspace finished={Boolean(result) && !isProcessing} selectionTitle="PDF-Dateien auswählen" fileCount={sources.length}
       ready={sources.length >= limits.minFiles && !batch.checking && batch.invalid === 0 && !issue} selectionButtonRef={pickButton}
       resultsActions={<ResultsActions onReset={reset} total={sources.length} />}
       resultNotice={message && <p className="notice notice-error" role="alert">{message}</p>}
@@ -141,7 +141,7 @@ export default function PdfMerger({ initialFiles }: ToolProps) {
             <div><dt>Größe</dt><dd>{formatBytes(result.size)}</dd></div>
             <div><dt>Dateiname</dt><dd className="break-all">{result.name}</dd></div>
           </MetadataGroup>
-          <a className="btn btn-secondary max-w-full whitespace-normal break-all" href={result.url} download={result.name}>
+          <a className="btn btn-primary max-w-full whitespace-normal break-all" href={result.url} download={result.name}>
             Herunterladen<span className="sr-only">: {result.name}</span>
           </a>
           <p className="hint">Verfügbar bis <time dateTime={result.expiresAt}>{new Date(result.expiresAt).toLocaleString('de-DE')}</time>.</p>

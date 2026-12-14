@@ -144,8 +144,9 @@ test('Einstellungen sind vor der Dateiwahl und nach einem Lauf erreichbar, ohne 
   await toAction(page);
   await start(page).click();
   await expect(results(page).getByRole('link', { name: /Herunterladen/ })).toBeVisible();
-  // Ein Lauf bleibt auf Schritt 3.
-  await expect(stepButton(page, 3)).toHaveAttribute('aria-current', 'step');
+  // Nach dem Lauf ist die Schrittkarte zugeklappt, nur die Ergebnisse bleiben sichtbar.
+  await expect(stepNav(page)).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Einstellungen ändern', exact: true })).toBeVisible();
   expect(uploads).toHaveLength(1);
   await toSettings(page);
   await expect(page.getByLabel('Zielformat', { exact: true })).toHaveValue('webp');

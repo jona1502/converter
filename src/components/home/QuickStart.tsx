@@ -205,6 +205,7 @@ export default function QuickStart() {
       <div hidden={Boolean(secondary)} className="page-container">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 pt-4 sm:pt-10">
           <div className="text-center">
+            <p className="page-eyebrow mb-3">Dateikonverter</p>
             <h1 ref={headingRef} tabIndex={-1} className="page-title outline-none">Dateien umwandeln</h1>
             <p className="page-lead mx-auto">Legen Sie Dateien ab und wählen Sie direkt die Ausgabe. Hochgeladen wird erst nach „Konvertieren“.</p>
           </div>
@@ -212,8 +213,8 @@ export default function QuickStart() {
             {rows.length ? <p>Bilder, PDF, Audio, Video, Markdown, Excel · höchstens {Math.min(image.limits.maxFiles, audio.limits.maxFiles)} Dateien</p> : <p>Bilder, PDF, Audio, Video, Markdown (.md, .markdown, UTF-8) und Excel (.xlsx, .xlsm). Die Erkennung läuft in Ihrem Browser; hochgeladen wird erst, wenn Sie ausdrücklich starten. Höchstens {Math.min(image.limits.maxFiles, audio.limits.maxFiles)} Dateien; Bilder bis {formatBytes(image.limits.maxFileBytes)}, Audio bis {formatBytes(audio.limits.maxFileBytes)}, Markdown bis 2 MB, Excel bis 20 MB.</p>}
           </DropZone>
           {rows.length > 0 && <section aria-label="Ausgewählte Dateien" className="flex min-w-0 flex-col gap-4">
-            <h2 className="text-lg font-semibold">Dateien und Ausgabe</h2>
-            <ul className="m-0 flex min-w-0 list-none flex-col gap-4 p-0">
+            <h2 className="step-title font-semibold">Dateien und Ausgabe</h2>
+            <ul className="m-0 flex min-w-0 list-none flex-col gap-3 p-0">
               {rows.map(row => {
                 const entry = entryFor(row);
                 const status = entry?.status ?? (!row.message && (row.kind === undefined || row.kind === 'image' || row.kind === 'audio') ? 'checking' : 'invalid');
@@ -223,10 +224,10 @@ export default function QuickStart() {
                 const imageError = entry?.error === 'file-too-large' ? `Die Datei ist zu groß. Erlaubt sind höchstens ${formatBytes(image.limits.maxFileBytes)} pro Bild.` : entry?.error === 'dimensions-too-large' ? `Das Bild überschreitet die erlaubten ${image.limits.maxEdge} Pixel je Kante oder ${image.limits.maxPixels} Pixel insgesamt.` : entry?.error ? imageErrorMessage(entry.error) : undefined;
                 const message = row.message ?? entry?.serverError ?? imageError ?? (row.kind === null ? 'Dateityp nicht erkannt oder nicht unterstützt. Unterstützt werden Bilder, PDF, Audio (MP3, WAV, FLAC, OGG), Video (MP4, MOV, M4V, WebM, MKV), Markdown (.md, .markdown in UTF-8) und Excel (.xlsx, .xlsm).' : row.kind === 'pdf' ? 'PDF: Komprimierung im zusätzlichen Werkzeug verfügbar.' : row.kind === 'video' ? 'Video: Umwandlung in MP4, MP3 oder WAV im zusätzlichen Werkzeug verfügbar.' : row.kind === 'markdown' ? 'Markdown: PDF-Erstellung im zusätzlichen Werkzeug verfügbar.' : row.kind === 'spreadsheet' ? 'Excel: CSV-Erstellung im zusätzlichen Werkzeug verfügbar.' : undefined);
                 const unsupported = row.kind === 'image' ? image.support.status === 'unsupported' || (image.support.status === 'ready' && !imageFormats.length) : row.kind === 'audio' && audio.support.status === 'unsupported';
-                return <li key={row.id} data-status={status} className="file-row flex min-w-0 flex-col gap-3 rounded-lg border border-border p-4 text-left sm:flex-row sm:flex-wrap sm:items-start">
+                return <li key={row.id} data-status={status} className="file-row flex min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-card text-left sm:flex-row sm:flex-wrap sm:items-start">
                   <div className="min-w-0 flex-1">
-                    <p className="break-all font-semibold">{row.file.name}</p>
-                    <p className="text-sm text-muted">{formatBytes(row.file.size)} · {row.kind ? kindLabel(row.kind) : 'Datei'}{input ? ` · ${formatLabel(input)}` : audioInput ? ` · ${AUDIO_FORMAT_INFO[audioInput].label}` : ''}</p>
+                    <p className="file-name break-all font-medium !whitespace-normal">{row.file.name}</p>
+                    <p className="font-mono text-xs text-muted">{formatBytes(row.file.size)} · {row.kind ? kindLabel(row.kind) : 'Datei'}{input ? ` · ${formatLabel(input)}` : audioInput ? ` · ${AUDIO_FORMAT_INFO[audioInput].label}` : ''}</p>
                     <p role="status" className="text-sm">{row.kind === 'pdf' ? 'PDF erkannt' : row.kind === 'video' ? 'Video erkannt' : row.kind === 'markdown' ? 'Markdown erkannt' : row.kind === 'spreadsheet' ? 'Excel-Arbeitsmappe erkannt' : STATUS[status]}</p>
                     {row.note && !message && <p className="hint break-words">{row.note}</p>}
                     {message && <p className="hint break-words">{message}</p>}
@@ -243,7 +244,7 @@ export default function QuickStart() {
                     <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" /></svg>
                     <span className="flex min-w-0 flex-col"><span>Herunterladen</span><span className="break-all text-sm font-normal normal-case">{entry.outputName}{entry.result ? ` · ${formatBytes(entry.result.size)}` : ''}</span></span>
                   </a>}
-                  {row.kind === 'image' && !row.message && status !== 'invalid' && <div className="flex w-full flex-wrap gap-3"><button type="button" className="btn btn-ghost" disabled={running} onClick={() => openTool('bilder-komprimieren', row.file)}>Komprimieren</button><button type="button" className="btn btn-ghost" disabled={running} onClick={() => openTool('bilder-skalieren', row.file)}>Skalieren</button></div>}
+                  {row.kind === 'image' && !row.message && status !== 'invalid' && <div className="flex w-full flex-wrap gap-3"><button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('bilder-komprimieren', row.file)}>Komprimieren</button><button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('bilder-skalieren', row.file)}>Skalieren</button></div>}
                   {row.kind === 'pdf' && !row.message && <button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('pdf-komprimieren', row.file)}>PDF komprimieren</button>}
                   {row.kind === 'pdf' && !row.message && rows.filter(other => other.kind === 'pdf' && !other.message).length > 1 && <button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('pdf-zusammenfuehren', row.file, rows.filter(other => other.kind === 'pdf' && !other.message).map(other => other.file))}>PDFs zusammenführen</button>}
                   {row.kind === 'pdf' && !row.message && <button type="button" className="btn btn-secondary" disabled={running} onClick={() => openTool('pdf-zu-bild', row.file)}>PDF zu Bild</button>}
@@ -257,7 +258,7 @@ export default function QuickStart() {
             {zips.length > 0 && <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">{zips.map(zip => <a key={zip.label} className="btn btn-primary btn-lg w-full sm:w-auto" href={zip.href} download="ergebnisse.zip">{zip.label}</a>)}</div>}
             <p ref={summaryRef} tabIndex={-1} role="status" className="hint outline-none">{summary}</p>
           </section>}
-          <nav aria-label="Werkzeuge im Überblick" className="text-sm text-muted"><ul className="m-0 flex list-none flex-wrap justify-center gap-x-5 gap-y-1 p-0">{LINKED_TOOLS.map(tool => <li key={tool.id}><a href={tool.href} className="link inline-flex min-h-11 items-center">{tool.title}</a></li>)}</ul></nav>
+          <nav aria-label="Werkzeuge im Überblick" className="text-sm"><ul className="m-0 flex list-none flex-wrap justify-center gap-2 p-0">{LINKED_TOOLS.map(tool => <li key={tool.id}><a href={tool.href} className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-4 text-muted no-underline transition-colors hover:border-ink hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{tool.title}</a></li>)}</ul></nav>
         </div>
       </div>
       {secondary && ToolView && <div className="page-container page-container-tool flex flex-col gap-3">

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type ImageFormat, type ProcessOptions } from '../../lib/image';
 import { formatBytes } from '../../lib/format';
-import { ActionBar, ResultsActions } from './ActionBar';
+import { ActionBar, ResultsActions, runFinished } from './ActionBar';
 import { DropZone } from './DropZone';
 import { FileList } from './FileList';
 import { acceptAttribute, INPUT_FORMATS, formatList } from './formats';
@@ -49,7 +49,7 @@ export default function ImageCompressor({ initialFiles }: ToolProps) {
   const reset = () => { batch.reset(); setLimitMessage(''); setProcessedKey(null); buttonRef.current?.focus(); };
   return <div className="flex flex-col gap-4">
     <BrowserSupportNotice support={batch.support} />
-    <ToolWorkspace
+    <ToolWorkspace finished={runFinished(batch.progress, batch.isProcessing)}
       fileCount={batch.counts.total}
       ready={batch.counts.checking === 0 && batch.counts.processable > 0}
       selectionButtonRef={buttonRef}

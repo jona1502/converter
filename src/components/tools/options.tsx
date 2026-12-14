@@ -114,7 +114,7 @@ export function QualitySlider({ format, value, onChange, disabled = false }: Qua
         <label htmlFor={id} className="label">
           Qualität
         </label>
-        <output htmlFor={id} className="rounded-lg border border-border bg-surface px-2 py-1 text-sm font-semibold tabular-nums">
+        <output htmlFor={id} className="rounded-control border border-border bg-surface-muted px-2 py-1 font-mono text-xs tabular-nums">
           {value} %
         </output>
       </div>
@@ -166,7 +166,7 @@ export function BackgroundColor({ format, value, onChange, disabled = false }: B
           aria-describedby={hintId}
           onChange={(event) => onChange(event.currentTarget.value.toLowerCase())}
         />
-        <span className="font-mono text-sm">
+        <span className="font-mono text-xs tabular-nums text-muted">
           {value}
         </span>
       </div>
