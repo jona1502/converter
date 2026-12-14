@@ -16,9 +16,12 @@ export const stepButton = (page: Page, step: Step): Locator =>
 export async function goToStep(page: Page, step: Step): Promise<void> {
   // Nach einem abgeschlossenen Durchlauf ist die Schrittkarte zugeklappt; „Einstellungen ändern“ öffnet sie wieder.
   const expand = page.getByRole('button', { name: 'Einstellungen ändern', exact: true });
-  if (await expand.isVisible()) await expand.click();
-  await stepButton(page, step).click();
-  await expect(stepButton(page, step)).toHaveAttribute('aria-current', 'step');
+  // Die Karte kann zwischen Sichtbarkeitsprüfung und Klick zuklappen (finished kippt kurz nach dem Ergebnis); daher wiederholen.
+  await expect(async () => {
+    if (await expand.isVisible()) await expand.click();
+    await stepButton(page, step).click({ timeout: 1000 });
+    await expect(stepButton(page, step)).toHaveAttribute('aria-current', 'step', { timeout: 1000 });
+  }).toPass({ timeout: 15000 });
 }
 
 export const toSelection = (page: Page) => goToStep(page, 1);
