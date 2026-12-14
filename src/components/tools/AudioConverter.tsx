@@ -8,7 +8,7 @@ import { formatBytes } from '../../lib/format';
 import { audioAcceptAttribute, audioFormatLabel, AUDIO_FORMAT_INFO, AUDIO_FORMATS, type AudioFormat } from '../../lib/audio/formats';
 import { formatChannels, formatDuration, formatDurationLimit, formatSampleRate } from '../../lib/audio/display';
 import { buildAudioOptions, qualityApplies, type AudioChannels, type AudioSettings } from '../../lib/audio/options';
-import { ActionBar, ResultsActions } from './ActionBar';
+import { ActionBar, ResultsActions, runFinished } from './ActionBar';
 import { DropZone } from './DropZone';
 import { EntryList, MetadataGroup, ResultSummary } from './FileList';
 import { AudioProcessingNotice, BrowserSupportNotice } from './notices';
@@ -69,7 +69,7 @@ function AudioQuality({ value, onChange }: { value: number; onChange: (percent: 
     <div className="field">
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="label">Qualität</label>
-        <output htmlFor={id} className="rounded-lg border border-border bg-surface px-2 py-1 text-sm font-semibold tabular-nums">
+        <output htmlFor={id} className="rounded-control border border-border bg-surface-muted px-2 py-1 font-mono text-[0.8125rem] tabular-nums">
           {value} %
         </output>
       </div>
@@ -125,16 +125,16 @@ function renderResult(entry: AudioEntry) {
       original={
         <MetadataGroup label="Original">
           {entry.inputFormat && <div><dt>Format</dt><dd>{audioFormatLabel(entry.inputFormat)}</dd></div>}
-          <div><dt>Größe</dt><dd>{formatBytes(entry.size)}</dd></div>
+          <div><dt>Größe</dt><dd className="font-mono tabular-nums">{formatBytes(entry.size)}</dd></div>
         </MetadataGroup>
       }
       result={
         <MetadataGroup label="Ergebnis">
           <div><dt>Format</dt><dd>{audioFormatLabel(result.format)}</dd></div>
-          {result.durationSeconds !== undefined && <div><dt>Dauer</dt><dd className="tabular-nums">{formatDuration(result.durationSeconds)}</dd></div>}
-          {result.sampleRate !== undefined && result.sampleRate > 0 && <div><dt>Abtastrate</dt><dd>{formatSampleRate(result.sampleRate)}</dd></div>}
+          {result.durationSeconds !== undefined && <div><dt>Dauer</dt><dd className="font-mono tabular-nums">{formatDuration(result.durationSeconds)}</dd></div>}
+          {result.sampleRate !== undefined && result.sampleRate > 0 && <div><dt>Abtastrate</dt><dd className="font-mono tabular-nums">{formatSampleRate(result.sampleRate)}</dd></div>}
           {result.channels !== undefined && Number.isInteger(result.channels) && result.channels > 0 && <div><dt>Kanäle</dt><dd>{formatChannels(result.channels)}</dd></div>}
-          <div><dt>Größe</dt><dd>{formatBytes(result.size)}</dd></div>
+          <div><dt>Größe</dt><dd className="font-mono tabular-nums">{formatBytes(result.size)}</dd></div>
         </MetadataGroup>
       }
     />
@@ -268,7 +268,7 @@ export default function AudioConverter({ initialFiles }: ToolProps) {
     <div className="flex flex-col gap-4">
       <BrowserSupportNotice support={support} />
 
-      <ToolWorkspace
+      <ToolWorkspace finished={runFinished(batch.progress, batch.isProcessing)}
         selectionTitle="Audiodateien auswählen"
         fileCount={counts.total}
         ready={counts.checking === 0 && counts.processable > 0}

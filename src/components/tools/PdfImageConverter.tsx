@@ -10,7 +10,7 @@ import {
   selectionMessage,
   type PdfImageSettings,
 } from '../../lib/pdf-image';
-import { ActionBar, ResultsActions } from './ActionBar';
+import { ActionBar, ResultsActions, runFinished } from './ActionBar';
 import { DropZone } from './DropZone';
 import { EntryList, MetadataGroup } from './FileList';
 import { BrowserSupportNotice } from './notices';
@@ -50,7 +50,7 @@ function renderResult(entry: PdfImageEntry) {
       <div><dt>Größe</dt><dd>{formatBytes(result.size)}</dd></div>
       <div><dt>Dateiname</dt><dd className="break-all">{entry.outputName}</dd></div>
     </MetadataGroup>
-    <a className="btn btn-secondary max-w-full whitespace-normal break-all" href={entry.resultUrl} download={entry.outputName}>
+    <a className="btn btn-primary max-w-full whitespace-normal break-all" href={entry.resultUrl} download={entry.outputName}>
       Herunterladen<span className="sr-only">: {entry.outputName}</span>
     </a>
     {entry.expiresAt && <p className="hint">Verfügbar bis <time dateTime={entry.expiresAt}>{new Date(entry.expiresAt).toLocaleString('de-DE')}</time>.</p>}
@@ -97,7 +97,7 @@ export default function PdfImageConverter({ initialFiles }: ToolProps) {
   const change = (changes: Partial<PdfImageSettings>) => setSettings(current => ({ ...current, ...changes }));
   return <div className="flex flex-col gap-4">
     <BrowserSupportNotice support={support} unavailable={UNAVAILABLE} />
-    <ToolWorkspace selectionTitle="PDF auswählen" fileCount={counts.total} ready={counts.checking === 0 && counts.processable > 0} selectionButtonRef={button}
+    <ToolWorkspace finished={runFinished(batch.progress, isProcessing)} selectionTitle="PDF auswählen" fileCount={counts.total} ready={counts.checking === 0 && counts.processable > 0} selectionButtonRef={button}
       resultsActions={<ResultsActions onReset={reset} total={counts.total} />}
       resultNotice={message && <p className="notice notice-error" role="alert">{message}</p>}
       selection={<>

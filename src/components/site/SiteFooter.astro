@@ -70,20 +70,21 @@ const legal = [
 </footer>
 
 <style>
-  /* Wie die Muhr-Fußzeile: schwarz, Haarlinien, Spaltenköpfe und Rechtszeile in gesperrter Kleinschrift. */
-  .site-footer { margin-top: auto; border-top: 1px solid var(--color-border); background: var(--color-canvas); color: var(--color-muted); font-size: .875rem; line-height: 1.55; }
-  .footer-container { width: 100%; padding-inline: clamp(1rem, 3vw, 4rem); }
+  /* Footer der Vorlage: helle Fläche, Haarlinie oben, Spaltenköpfe als Mono-Labels, Links in body-sm. */
+  .site-footer { margin-top: auto; border-top: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-muted); font-size: .875rem; line-height: 1.43; }
+  .footer-container { width: 100%; max-width: 72rem; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 1.5rem); }
   .site-footer ul { margin: 0; padding: 0; list-style: none; }
-  .footer-top { display: grid; gap: 2rem; padding-top: 2.5rem; padding-bottom: 2rem; }
-  .footer-wordmark { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.75rem; color: var(--color-ink); text-decoration: none; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: .06em; line-height: 1; text-transform: uppercase; }
+  .footer-top { display: grid; gap: 2rem; padding-top: 3rem; padding-bottom: 2rem; }
+  .footer-wordmark { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: var(--color-ink); text-decoration: none; font-size: 1rem; font-weight: 600; letter-spacing: -.03em; line-height: 1; }
+  .footer-wordmark img { border-radius: 6px; }
   .footer-tagline { max-width: 22rem; margin: .5rem 0 0; }
-  .footer-tagline a { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+  .footer-tagline a { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-border-control); text-underline-offset: 3px; }
   .footer-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; }
-  .footer-heading { margin: 0 0 .25rem; color: var(--color-ink); font-size: .6875rem; font-weight: 600; letter-spacing: .16em; line-height: 1.4; text-transform: uppercase; }
+  .footer-heading { margin: 0 0 .25rem; color: var(--color-ink); font-family: var(--font-mono); font-size: .75rem; font-weight: 400; letter-spacing: .04em; line-height: 1.35; text-transform: uppercase; }
   .footer-link { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--color-muted); text-decoration: none; overflow-wrap: anywhere; }
-  .footer-link[aria-current] { color: var(--color-ink); font-weight: 600; }
-  .footer-link:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
-  .footer-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1.5rem; padding-top: .75rem; padding-bottom: .75rem; border-top: 1px solid var(--color-border); font-size: .6875rem; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
+  .footer-link[aria-current] { color: var(--color-ink); font-weight: 500; }
+  .footer-link:hover { color: var(--color-ink); }
+  .footer-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1.5rem; padding-top: .75rem; padding-bottom: .75rem; border-top: 1px solid var(--color-border); font-size: .75rem; }
   .footer-bottom p { margin: 0; padding: .75rem 0; }
   .footer-legal { display: flex; gap: 1.5rem; }
 

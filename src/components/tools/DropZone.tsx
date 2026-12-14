@@ -100,10 +100,10 @@ export function DropZone({
       }}
     >
       <div className={hero ? 'flex min-w-0 flex-col items-center gap-4' : compact ? 'drop-zone-head' : 'flex min-w-0 items-center gap-3'}>
-        <svg className={hero ? 'size-12 shrink-0 text-accent' : 'size-8 shrink-0 text-accent'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+        <svg className={hero ? 'size-10 shrink-0 text-ink' : 'size-6 shrink-0 text-muted'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+          <path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
         </svg>
-        <p className={hero ? 'text-xl font-semibold sm:text-2xl' : 'text-lg font-semibold'}>{dragging ? 'Zum Hinzufügen loslassen' : title}</p>
+        <p className={hero ? 'text-xl font-semibold tracking-tight sm:text-2xl' : 'text-base font-semibold tracking-tight'}>{dragging ? 'Zum Hinzufügen loslassen' : title}</p>
       </div>
       <label htmlFor={inputId} className="sr-only">
         {buttonLabel} (Dateifeld)

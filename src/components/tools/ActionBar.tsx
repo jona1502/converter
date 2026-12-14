@@ -1,6 +1,10 @@
 import { useId, type Ref } from 'react';
 import type { BatchCounts, RunProgress } from './useImageBatch';
 
+/** Durchlauf abgeschlossen und mindestens eine Datei fertig: Die Werkzeugoberfläche zeigt dann nur noch die Ergebnisse. */
+export const runFinished = (progress: RunProgress | null, isProcessing: boolean): boolean =>
+  !isProcessing && progress !== null && progress.done > 0 && progress.finished === progress.total;
+
 export interface BatchSummaryProps {
   readonly progress: RunProgress | null;
   readonly isProcessing: boolean;

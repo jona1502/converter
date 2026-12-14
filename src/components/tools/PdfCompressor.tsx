@@ -69,7 +69,7 @@ export default function PdfCompressor({initialFiles}: ToolProps) {
   const signaturesInvalidated=Array.isArray(job?.analysis?.limitations)&&job.analysis.limitations.some(
     limitation=>limitation&&typeof limitation==='object'&&limitation.code==='signatures-invalidated',
   );
-  return <ToolWorkspace
+  return <ToolWorkspace finished={job?.state==='succeeded'||job?.state==='partially_succeeded'}
     selectionTitle="PDF auswählen"
     fileCount={file?1:0}
     ready={ready&&!!file}
@@ -112,7 +112,7 @@ export default function PdfCompressor({initialFiles}: ToolProps) {
         <p className="tabular-nums">Originalgröße: {formatBytes(file.size)}</p>
       </div>}
       {!job&&<div className="card-muted"><p className="hint">{busy?'Die Analyse und Varianten erscheinen nach der Serverantwort.':'Nach dem Start sehen Sie hier die Analyse und die drei berechneten Varianten.'}</p></div>}
-      {job?.analysis&&<section className="card-muted space-y-3 !p-4" aria-labelledby="pdf-analysis">
+      {job?.analysis&&<section className="card-muted space-y-3" aria-labelledby="pdf-analysis">
         <h3 className="card-title" id="pdf-analysis">Analyse</h3>
         <dl className="meta-list meta-list-inline">
           <div><dt>Originalgröße</dt><dd>{formatBytes(job.input.size)}</dd></div>
@@ -139,7 +139,7 @@ export default function PdfCompressor({initialFiles}: ToolProps) {
             {result?.size!=null&&<>
               <dl className="meta-list">
                 <div><dt>Originalgröße</dt><dd>{formatBytes(job.input.size)}</dd></div>
-                <div><dt>Ergebnisgröße</dt><dd>{formatBytes(result.size)}</dd></div>
+                <div><dt>Ergebnisgröße</dt><dd className="text-lg font-semibold tracking-tight">{formatBytes(result.size)}</dd></div>
                 <div><dt>Änderung</dt><dd>{change?.percent}</dd></div>
               </dl>
               <p className="hint">{change?.kind==='larger'?'Größer als das Original':change?.kind==='equal'?'Keine Einsparung':'Kleiner als das Original'}</p>

@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { DEFAULT_ICO_SIZES, type IcoSize, type ImageFormat, type ProcessOptions } from '../../lib/image';
 import { formatBytes } from '../../lib/format';
-import { ActionBar, ResultsActions } from './ActionBar';
+import { ActionBar, ResultsActions, runFinished } from './ActionBar';
 import { DropZone } from './DropZone';
 import { FileList } from './FileList';
 import { acceptAttribute, formatList, INPUT_FORMATS, pickDefaultFormat } from './formats';
@@ -164,7 +164,7 @@ export default function ImageConverter({ initialFiles }: ToolProps) {
     <div className="flex flex-col gap-4">
       <BrowserSupportNotice support={support} />
 
-      <ToolWorkspace
+      <ToolWorkspace finished={runFinished(batch.progress, batch.isProcessing)}
         fileCount={counts.total}
         ready={counts.checking === 0 && counts.processable > 0}
         selectionButtonRef={fileButtonRef}

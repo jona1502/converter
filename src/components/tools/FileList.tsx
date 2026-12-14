@@ -48,6 +48,15 @@ export interface EntryRenderers<E extends FileEntry> {
   readonly renderResult: (entry: E) => ReactNode;
 }
 
+function ErrorIcon() {
+  return (
+    <svg className="mr-1.5 inline size-4 shrink-0 align-[-0.2em]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v5m0 3h.01" />
+    </svg>
+  );
+}
+
 export interface FileRowProps {
   readonly entry: BatchEntry;
   readonly onRemove: (id: string) => void;
@@ -60,7 +69,7 @@ export interface FileRowProps {
 export function MetadataGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div role="group" aria-label={label} className="flex min-w-0 flex-col gap-3 rounded-control border border-border bg-surface p-3">
-      <h4 className="text-base font-semibold">{label}</h4>
+      <h4 className="text-sm font-semibold tracking-tight">{label}</h4>
       <dl className="meta-list">{children}</dl>
     </div>
   );
@@ -75,9 +84,9 @@ function ImageMetadata({ label, format, width, height, size }: {
 }) {
   return (
     <MetadataGroup label={label}>
-      {format && <div><dt>Format</dt><dd>{formatLabel(format)}</dd></div>}
-      {width !== undefined && height !== undefined && <div><dt>Maße</dt><dd>{formatDimensions(width, height)}</dd></div>}
-      <div><dt>Größe</dt><dd>{formatBytes(size)}</dd></div>
+      {format && <div><dt>Format</dt><dd className="font-mono tabular-nums">{formatLabel(format)}</dd></div>}
+      {width !== undefined && height !== undefined && <div><dt>Maße</dt><dd className="font-mono tabular-nums">{formatDimensions(width, height)}</dd></div>}
+      <div><dt>Größe</dt><dd className="font-mono tabular-nums">{formatBytes(size)}</dd></div>
     </MetadataGroup>
   );
 }
@@ -107,13 +116,13 @@ export function ResultSummary({ entry, resultSize, original, result, notes = [] 
       <dl className="meta-list">
         {change && <div>
           <dt>Änderung</dt>
-          <dd data-size-change={change.kind} className={change.kind === 'larger' ? 'text-warning' : undefined}>
+          <dd data-size-change={change.kind} className={change.kind === 'larger' ? 'font-mono tabular-nums text-warning' : 'font-mono tabular-nums'}>
             {change.percent} · {change.kind === 'smaller' ? 'kleiner' : change.kind === 'larger' ? 'größer' : 'Keine Einsparung'}
           </dd>
         </div>}
         <div>
           <dt>Dateiname</dt>
-          <dd className="break-all">{outputName}</dd>
+          <dd className="break-all font-mono text-sm">{outputName}</dd>
         </div>
       </dl>
       {change?.kind === 'larger' && (
@@ -133,7 +142,8 @@ export function ResultSummary({ entry, resultSize, original, result, notes = [] 
         </p>
       ))}
       <div className="flex min-w-0 flex-wrap items-center gap-3 border-t border-border pt-3">
-        <a className="btn btn-secondary max-w-full whitespace-normal break-all" href={resultUrl} download={outputName}>
+        <a className="btn btn-primary max-w-full whitespace-normal break-all" href={resultUrl} download={outputName}>
+          <svg className="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v12m0 0-4-4m4 4 4-4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>
           Herunterladen<span className="sr-only">: {outputName}</span>
         </a>
         {entry.expiresAt && <p className="hint">Verfügbar bis <time dateTime={entry.expiresAt}>{new Date(entry.expiresAt).toLocaleString('de-DE')}</time>.</p>}
@@ -189,10 +199,12 @@ export function EntryRow<E extends FileEntry>({ entry, onRemove, removeButtonRef
           <h3 className="file-name whitespace-normal break-all" title={entry.name}>
             {entry.name}
           </h3>
-          {entry.status !== 'done' && <p className="hint tabular-nums">
+          {entry.status !== 'done' && <p className="hint">
             <span className="font-medium">Original: </span>
-            {originalPrefix(entry)}
-            {formatBytes(entry.size)}
+            <span className="font-mono tabular-nums">
+              {originalPrefix(entry)}
+              {formatBytes(entry.size)}
+            </span>
           </p>}
         </div>
         <span className={`badge max-w-full whitespace-normal ${status.badge}`}>
@@ -210,9 +222,9 @@ export function EntryRow<E extends FileEntry>({ entry, onRemove, removeButtonRef
         </button>
       </div>
       {entry.error && (entry.status === 'invalid' || entry.status === 'error') && (
-        <p className="field-error">{imageErrorMessage(entry.error)}</p>
+        <p className="field-error"><ErrorIcon />{imageErrorMessage(entry.error)}</p>
       )}
-      {entry.serverError && <p className="field-error">{entry.serverError}</p>}
+      {entry.serverError && <p className="field-error"><ErrorIcon />{entry.serverError}</p>}
       {expired && entry.expiresAt && <p className="hint">Abgelaufen am <time dateTime={entry.expiresAt}>{new Date(entry.expiresAt).toLocaleString('de-DE')}</time>.</p>}
       {entry.status === 'processing' && <progress className="progress" aria-label={`${entry.name} wird verarbeitet`} {...(fraction === undefined ? {} : { value: Math.round(fraction * 100), max: 100 })} />}
       {entry.status === 'done' && !expired && renderResult(entry)}

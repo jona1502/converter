@@ -158,7 +158,7 @@ export default function PdfSplitter({ initialFiles }: ToolProps) {
   const outcome = check.ok ? (check.zip ? `ZIP mit ${check.parts ?? 'einer PDF je Seite'}${check.parts ? ' PDF-Dateien' : ''}` : 'eine PDF') : null;
 
   return <div className="flex flex-col gap-4">
-    <ToolWorkspace
+    <ToolWorkspace finished={job?.state === 'succeeded' && !busy}
     selectionTitle="PDF auswählen"
     fileCount={selected ? 1 : 0}
     ready={!!selected && !selected.checking}
