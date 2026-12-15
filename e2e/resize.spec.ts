@@ -9,6 +9,8 @@ const resultGroup = (page: Page, format: string, dimensions: string) =>
     .filter({ has: page.getByText(dimensions, { exact: true }) });
 
 test('Skalieren erhält Format und Verhältnis und schützt vor versehentlicher Vergrößerung', async ({ page }) => {
+  // Fünf echte Serverläufe; WebKit in der CI liegt nahe am Standardlimit von 30 s.
+  test.slow();
   await page.goto('/bilder/skalieren');
   await expect(page.getByLabel('Zielformat', { exact: true })).toBeEnabled();
   const bytes = await page.evaluate(() => { const c=document.createElement('canvas'); c.width=120; c.height=80; c.getContext('2d')!.fillRect(0,0,120,80); return Array.from(atob(c.toDataURL().split(',')[1]!), ch=>ch.charCodeAt(0)); });

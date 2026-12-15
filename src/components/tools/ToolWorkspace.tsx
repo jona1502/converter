@@ -91,13 +91,14 @@ export function ToolWorkspace({
     prevReady.current = ready;
   }, [ready]);
 
-  // Fertig: Schrittkarte zuklappen. Lag der Fokus darin (z. B. auf dem Startknopf), wandert er zur Ergebnisüberschrift.
+  // Fertig: Schrittkarte zuklappen, aber nur, wenn der Nutzer noch im Aktionsschritt ist (Index 2). Ist er seit dem Start
+  // zu einem anderen Schritt gewechselt, bleibt die Karte offen. Lag der Fokus darin (z. B. auf dem Startknopf), wandert er zur Ergebnisüberschrift.
   useLayoutEffect(() => {
     if (!prevFinished.current && finished) {
       const active = document.activeElement;
       const inside = Boolean(active && card.current?.contains(active));
-      setCollapsed(true);
-      if (inside) requestAnimationFrame(() => resultsHeading.current?.focus({ preventScroll: true }));
+      if (stepRef.current === 2) setCollapsed(true);
+      if (inside && stepRef.current === 2) requestAnimationFrame(() => resultsHeading.current?.focus({ preventScroll: true }));
     } else if (!finished) {
       setCollapsed(false);
     }
