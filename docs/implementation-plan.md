@@ -187,6 +187,6 @@ README (Voraussetzungen, Befehle, Architektur, Datenschutzverhalten, Formate, Gr
 
 ## Spätere Erweiterungen (nicht Teil dieses Releases)
 Weitere PDF-Werkzeuge, Audio- und Videokonvertierung, weitere Bildformate (z. B. AVIF- und GIF-Export),
-ZIP-Download aller Ergebnisse. Für Office-Konvertierung (DOCX ↔ PDF) und weitergehende PDF-Verarbeitung
+ZIP-Download aller Ergebnisse. Für Office-Konvertierung (DOCX → PDF gibt es inzwischen als `docx-pdf`; PDF → DOCX nicht) und weitergehende PDF-Verarbeitung
 ist ein separater, optionaler Verarbeitungsdienst denkbar; dessen Planung erfolgt
 außerhalb dieses Releases.

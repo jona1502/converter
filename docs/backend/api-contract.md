@@ -10,6 +10,7 @@ Stand: B01 (24.10.2026). Verbindlicher Vertrag zwischen Frontend (`src/lib/api/`
 - Ein Bild = ein Auftrag mit genau einem Ergebnis. Eine PDF = ein Auftrag mit bis zu drei sequenziell erzeugten Ergebnissen (`high`, `balanced`, `small`). Eine Audiodatei = ein Auftrag mit genau einem Ergebnis.
 - Ein Video (`video-convert`, seit 2026-12) = ein Auftrag mit genau einem Ergebnis (MP4, MP3 oder WAV); siehe „Optionen Video“.
 - Eine Excel-Arbeitsmappe (`excel-csv`, seit 2026-12) = ein Auftrag mit genau einem Ergebnis (CSV oder ZIP); siehe „Optionen Excel zu CSV“.
+- Ein Word-Dokument (`docx-pdf`, seit 2026-12) = ein Auftrag mit genau einem Ergebnis (PDF); siehe „Optionen Word zu PDF“.
 - Nicht im Umfang: Konten, Abos, Office, Videoschnitt und -download von Portalen, M4A/AAC, OCR, ZIP-Downloads, Moduswahlschalter Browser/Server, automatische Rückfälle zwischen Server und Browser.
 
 ## 2. Allgemeines
@@ -252,6 +253,19 @@ Antwort `202` (bzw. `200` bei Replay): `Job` (Abschnitt 5) und `Location: /api/v
 - Details: `{ "sheetCount", "sourceSheetCount", "rowCount", "archive" }` (Komponente `ExcelCsvDetails`). Fortschritt: `progress` `{ "step": "encode", "current", "total" }` in Arbeitsblättern.
 - Fehlercodes: `unsupported-type`, `encrypted`, `parse-failed` (beschädigt, DTD, kein Arbeitsblatt), `file-too-large` (Eingabe, entpackt, Blätter), `result-too-large` (Zellen, Zeilen, Spalten oder Ausgabe über `capabilities.spreadsheet`), `timeout`, `memory-limit`. Ohne bestätigte Rundreise-Probe antwortet `POST /jobs` mit `503 service-unavailable`.
 
+#### Optionen Word zu PDF
+
+```json
+{ "tool": "docx-pdf" }
+```
+
+- Eingabe: genau ein Word-Dokument `.docx` (Endung plus ZIP-Container mit `[Content_Types].xml` und `word/document.xml`); Eingabeformat im Auftrag `docx`. `.doc` und passwortgeschützte Dokumente (OLE2) antworten `415 unsupported-type` mit eigener Meldung, eine deklarierte entpackte Größe über `capabilities.docxPdf.maxUncompressedBytes` oder mehr als 10.000 Einträge `413 file-too-large`.
+- Keine Optionen; weitere Felder werden abgelehnt (`invalid-options`).
+- Ergebnis: eine PDF (`application/pdf`, `<stamm>.pdf`). Gerendert wird mit LibreOffice; Layout und Schriften können von Word abweichen. Verknüpfte Dateien und Makros werden nicht geladen.
+- Details: `{ "pageCount" }` (Komponente `DocxPdfDetails`). Fortschritt: nur `progress` `{ "step": "encode" }` ohne Zähler.
+- Fehlercodes: `unsupported-type`, `encrypted`, `parse-failed` (beschädigt, DTD, kein Word-Paket), `file-too-large` (Eingabe, entpackt, Einträge), `result-too-large` (PDF oder Seiten über `capabilities.docxPdf`), `encode-failed`, `timeout`, `memory-limit`. Ohne bestätigte Rundreise-Probe antwortet `POST /jobs` mit `503 service-unavailable`.
+- Design: `docs/superpowers/specs/2026-12-18-docx-pdf-design.md`.
+
 #### Optionen PDF
 
 ```json
@@ -363,6 +377,7 @@ cancelled ◀── cancel ─┘        jeder Zustand ──TTL──▶ expire
 - PDF zu Bild: `{ "pageCount", "sourcePageCount", "archive" }` (Komponente `PdfImageDetails`); `pageCount` sind die gerenderten Seiten.
 - Video: `{ "format", "durationSeconds", "remuxed" }` (Komponente `VideoDetails`); `remuxed` nur bei `mp4` möglich. `input.width`/`input.height` bleiben `null`.
 - Excel zu CSV: `{ "sheetCount", "sourceSheetCount", "rowCount", "archive" }` (Komponente `ExcelCsvDetails`); `rowCount` sind die geschriebenen Zeilen über alle Blätter.
+- Word zu PDF: `{ "pageCount" }` (Komponente `DocxPdfDetails`); `pageCount` sind die Seiten der erzeugten PDF.
 - PDF-Variante: wie `PdfVariantResult` in `src/lib/pdf/types.ts` ohne `blob`: `originalSize`, `imagesRecompressed`, `imagesResized`, `imagesSkipped`, `imagesNotSmaller`, `streamsCompressed`, `objectsRemoved`, `notes[]` (Codes wie dort). `size` kann größer als die Eingabe sein; das wird offen angezeigt.
 
 ### `analysis` (PDF)
@@ -375,6 +390,7 @@ Wie `PdfAnalysis` in `src/lib/pdf/types.ts` (`fileSize`, `pdfVersion`, `pageCoun
 - PDF: `<stamm>-<level>.pdf`, Fallback-Stamm `dokument`.
 - PDF zu Bild: Einzelbild `<stamm>-seite-<n>.<ext>` (`png`, `jpg`, `webp`), Archiv `<stamm>-bilder.zip`; Fallback-Stamm `dokument`.
 - Excel zu CSV: `<stamm>.csv` bzw. `<stamm>-csv.zip`; Fallback-Stamm `tabelle`.
+- Word zu PDF: `<stamm>.pdf`; Fallback-Stamm `dokument`.
 - Audio: `<stamm>.<ext>`, Suffix `-konvertiert` nur, wenn Zielformat = Eingabeformat (wie beim Bildkonverter). Endungen `mp3`, `wav`, `flac`, `ogg`; MIME `audio/mpeg`, `audio/wav`, `audio/flac`, `audio/ogg`. Fallback-Stamm `audio`.
 - Video: `<stamm>.<ext>` (`mp4`, `mp3`, `wav`), Suffix `-konvertiert` nur bei MP4 zu MP4. MIME `video/mp4`, `audio/mpeg`, `audio/wav`. Fallback-Stamm `video`.
 - Eindeutigkeit innerhalb eines Stapels (`a-2.webp`) stellt das Frontend über das `download`-Attribut her.
