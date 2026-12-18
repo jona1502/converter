@@ -23,6 +23,13 @@ SECCOMP_RET_ERRNO: Final = 0x00050000
 SECCOMP_RET_ALLOW: Final = 0x7FFF0000
 X32_SYSCALL_BIT: Final = 0x40000000
 
+# socket-Nummer je Architektur: einzige Ausnahme für ``local_sockets``.
+SOCKET_SYSCALL: Final = {"x86_64": 41, "aarch64": 198}
+AF_UNIX: Final = 1
+# Offset von args[0] in struct seccomp_data (nr, arch, instruction_pointer);
+# die Adressfamilie passt in die unteren 32 Bit (Little Endian).
+SECCOMP_ARG0: Final = 16
+
 # Gleiche Nummern wie im Backend. x86_64: socket 41, connect 42, sendto 44,
 # sendmsg 46, socketpair 53, sendmmsg 307, io_uring_setup 425. aarch64:
 # socket 198, socketpair 199, connect 203, sendto 206, sendmsg 211,
@@ -42,7 +49,9 @@ def _libc() -> ctypes.CDLL:
     return libc
 
 
-def isolate(memory_bytes: int, timeout_seconds: int, output_bytes: int) -> None:
+def isolate(
+    memory_bytes: int, timeout_seconds: int, output_bytes: int, *, local_sockets: bool = False
+) -> None:
     if platform.system() != "Linux":
         # Windows ist ausschließlich Entwicklungs-/Testumgebung.
         return
@@ -67,15 +76,21 @@ def isolate(memory_bytes: int, timeout_seconds: int, output_bytes: int) -> None:
     resource.setrlimit(resource.RLIMIT_FSIZE, (output_bytes, output_bytes))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
-    deny_network()
+    deny_network(local_sockets=local_sockets)
 
 
-def deny_network() -> None:
+def deny_network(*, local_sockets: bool = False) -> None:
     """Seccomp-BPF verbietet neue Sockets, auch zu internen Diensten.
 
     Der Kindprozess erbt ausschließlich stdin/stdout/stderr und keine
     Netzwerksockets. Bei unbekannter Architektur oder fehlendem seccomp
     schlägt er geschlossen fehl.
+
+    ``local_sockets`` erlaubt nur ``socket(AF_UNIX, …)``: LibreOffice legt beim
+    Start eine Instanz-Pipe an (``bind``/``listen``) und bricht ohne sie ab.
+    ``connect``, ``sendto``, ``sendmsg``, ``sendmmsg`` und ``socketpair``
+    bleiben gesperrt, ein solcher Socket erreicht also keinen anderen Prozess
+    und keinen Dienst.
     """
 
     class Filter(ctypes.Structure):
@@ -103,10 +118,20 @@ def deny_network() -> None:
         Filter(0x35, 0, 1, X32_SYSCALL_BIT),  # jge
         Filter(0x06, 0, 0, SECCOMP_RET_KILL_PROCESS),
     ]
+    deny = Filter(0x06, 0, 0, SECCOMP_RET_ERRNO | errno.EPERM)
     for number in blocked:
-        instructions.extend(
-            [Filter(0x15, 0, 1, number), Filter(0x06, 0, 0, SECCOMP_RET_ERRNO | errno.EPERM)]
-        )
+        if local_sockets and number == SOCKET_SYSCALL[architecture]:
+            instructions.extend(
+                [
+                    Filter(0x15, 0, 4, number),  # jeq socket, sonst weiter
+                    Filter(0x20, 0, 0, SECCOMP_ARG0),  # ld args[0] (Familie)
+                    Filter(0x15, 0, 1, AF_UNIX),  # jeq AF_UNIX
+                    Filter(0x06, 0, 0, SECCOMP_RET_ALLOW),
+                    deny,
+                ]
+            )
+            continue
+        instructions.extend([Filter(0x15, 0, 1, number), deny])
     instructions.append(Filter(0x06, 0, 0, SECCOMP_RET_ALLOW))
     filters = (Filter * len(instructions))(*instructions)
     program = Program(len(instructions), filters)

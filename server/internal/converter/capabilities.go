@@ -83,6 +83,7 @@ type Report struct {
 	PdfImage        PdfImageReport    `json:"pdfImage"`
 	Video           VideoReport       `json:"video"`
 	Spreadsheet     SpreadsheetReport `json:"spreadsheet"`
+	DocxPdf         DocxPdfReport     `json:"docxPdf"`
 	Versions        Versions          `json:"versions"`
 }
 
@@ -208,7 +209,7 @@ func decodeFormats(o object, key string) ([]string, error) {
 
 // parseProbe dekodiert die Probezeile des Konverters streng.
 func parseProbe(data []byte, now time.Time) (Report, error) {
-	o, err := parseObject(data, []string{"protocolVersion", "inputFormats", "outputFormats", "pdf", "audio", "markdown", "versions"}, []string{"pdfImage", "video", "spreadsheet"})
+	o, err := parseObject(data, []string{"protocolVersion", "inputFormats", "outputFormats", "pdf", "audio", "markdown", "versions"}, []string{"pdfImage", "video", "spreadsheet", "docxPdf"})
 	if err != nil {
 		return Report{}, err
 	}
@@ -236,6 +237,9 @@ func parseProbe(data []byte, now time.Time) (Report, error) {
 		return Report{}, err
 	}
 	if rep.Spreadsheet, err = decodeSpreadsheet(o); err != nil {
+		return Report{}, err
+	}
+	if rep.DocxPdf, err = decodeDocxPdf(o); err != nil {
 		return Report{}, err
 	}
 	if rep.Audio, err = decodeAudio(o); err != nil {
@@ -321,7 +325,7 @@ func LoadReport(path string, now time.Time, maxAge time.Duration) (Report, error
 		return Report{}, fmt.Errorf("%w: lesen", ErrReportInvalid)
 	}
 	o, err := parseObject(data, []string{"schemaVersion", "protocolVersion", "generatedAt",
-		"inputFormats", "outputFormats", "pdf", "audio", "markdown", "versions"}, []string{"pdfImage", "video", "spreadsheet"})
+		"inputFormats", "outputFormats", "pdf", "audio", "markdown", "versions"}, []string{"pdfImage", "video", "spreadsheet", "docxPdf"})
 	if err != nil {
 		return Report{}, fmt.Errorf("%w: %w", ErrReportInvalid, err)
 	}
@@ -355,6 +359,9 @@ func LoadReport(path string, now time.Time, maxAge time.Duration) (Report, error
 		return Report{}, fmt.Errorf("%w: %w", ErrReportInvalid, err)
 	}
 	if rep.Spreadsheet, err = decodeSpreadsheet(o); err != nil {
+		return Report{}, fmt.Errorf("%w: %w", ErrReportInvalid, err)
+	}
+	if rep.DocxPdf, err = decodeDocxPdf(o); err != nil {
 		return Report{}, fmt.Errorf("%w: %w", ErrReportInvalid, err)
 	}
 	if rep.Audio, err = decodeAudio(o); err != nil {

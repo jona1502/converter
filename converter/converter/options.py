@@ -47,6 +47,7 @@ PDF_IMAGE_MIN_DPI: Final = 72
 PDF_IMAGE_MAX_DPI: Final = 300
 DEFAULT_PDF_IMAGE_DPI: Final = 150
 VIDEO_TOOL: Final = "video-convert"
+DOCX_PDF_TOOL: Final = "docx-pdf"
 VIDEO_FORMATS: Final = ("mp4", "mp3", "wav")
 # Nur bei MP3 wirkt quality (LAME-VBR-Stufe); MP4 kodiert mit fester CRF.
 VIDEO_QUALITY_FORMATS: Final = ("mp3",)
@@ -196,6 +197,13 @@ class VideoOptions:
         return self.format in VIDEO_AUDIO_FORMATS
 
 
+@dataclass(frozen=True, slots=True)
+class DocxPdfOptions:
+    """Word zu PDF ohne Einstellungen; Seitenformat stammt aus dem Dokument."""
+
+    tool: str = DOCX_PDF_TOOL
+
+
 JobOptions = (
     ImageOptions
     | PdfOptions
@@ -208,6 +216,7 @@ JobOptions = (
     | PdfImageOptions
     | VideoOptions
     | ExcelCsvOptions
+    | DocxPdfOptions
 )
 
 
@@ -476,6 +485,11 @@ def _video(value: dict[str, object]) -> VideoOptions:
     return VideoOptions(format=output, quality=quality)
 
 
+def _docx_pdf(value: dict[str, object]) -> DocxPdfOptions:
+    v.obj(value, required=("tool",), code=CODE, where="options")
+    return DocxPdfOptions()
+
+
 def parse_options(value: object) -> JobOptions:
     """Prüft dekodiertes Options-JSON; Fehler: ``ProtocolError("invalid-options")``."""
     if type(value) is not dict:
@@ -503,4 +517,6 @@ def parse_options(value: object) -> JobOptions:
         return _video(value)
     if tool == EXCEL_CSV_TOOL:
         return _excel_csv(value)
+    if tool == DOCX_PDF_TOOL:
+        return _docx_pdf(value)
     raise v.fail(CODE, "tool: unknown")

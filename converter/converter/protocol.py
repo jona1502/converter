@@ -49,6 +49,7 @@ from converter.errors import ProtocolError
 from converter.limits import Limits, parse_limits
 from converter.options import (
     AudioOptions,
+    DocxPdfOptions,
     ExcelCsvOptions,
     ImageOptions,
     ImagePdfOptions,
@@ -175,7 +176,8 @@ def _results(value: object, options: JobOptions) -> tuple[ResultTarget, ...]:
         | ImagePdfOptions
         | PdfImageOptions
         | VideoOptions
-        | ExcelCsvOptions,
+        | ExcelCsvOptions
+        | DocxPdfOptions,
     ):
         expected: list[str | None] = [None]
     else:

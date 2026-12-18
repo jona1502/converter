@@ -400,7 +400,8 @@
           "webm",
           "mkv",
           "xlsx",
-          "xlsm"
+          "xlsm",
+          "docx"
         ],
         "title": "InputFormat",
         "type": "string"
@@ -488,7 +489,8 @@
             "image-pdf": "#/components/schemas/ImagePdfOptions",
             "pdf-to-image": "#/components/schemas/PdfImageOptions",
             "video-convert": "#/components/schemas/VideoOptions",
-            "excel-csv": "#/components/schemas/ExcelCsvOptions"
+            "excel-csv": "#/components/schemas/ExcelCsvOptions",
+            "docx-pdf": "#/components/schemas/DocxPdfOptions"
           },
           "propertyName": "tool"
         },
@@ -525,6 +527,9 @@
           },
           {
             "$ref": "#/components/schemas/ExcelCsvOptions"
+          },
+          {
+            "$ref": "#/components/schemas/DocxPdfOptions"
           }
         ]
       },
@@ -1004,7 +1009,8 @@
           "image-pdf",
           "pdf-to-image",
           "video-convert",
-          "excel-csv"
+          "excel-csv",
+          "docx-pdf"
         ],
         "title": "Tool",
         "type": "string"
@@ -1830,6 +1836,76 @@
         ],
         "title": "ExcelCsvDetails",
         "type": "object"
+      },
+      "DocxPdfOptions": {
+        "additionalProperties": false,
+        "description": "Optionen für docx-pdf. Das Werkzeug hat keine Einstellungen; Seitengröße, Ränder und Ausrichtung stammen aus dem Dokument.",
+        "properties": {
+          "tool": {
+            "const": "docx-pdf",
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool"
+        ],
+        "title": "DocxPdfOptions",
+        "type": "object"
+      },
+      "DocxPdfCapabilities": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "inputExtensions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maxFileBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxUncompressedBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxOutputBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxPages": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "available",
+          "inputExtensions",
+          "maxFileBytes",
+          "maxUncompressedBytes",
+          "maxOutputBytes",
+          "maxPages"
+        ],
+        "title": "DocxPdfCapabilities",
+        "type": "object"
+      },
+      "DocxPdfDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "pageCount": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "pageCount"
+        ],
+        "title": "DocxPdfDetails",
+        "type": "object"
       }
     }
   },
@@ -1841,7 +1917,7 @@
   "paths": {
     "/api/v1/capabilities": {
       "get": {
-        "description": "Freies Objekt (Vertrag §4). Der Teil audio entspricht AudioCapabilities. Der Teil markdown entspricht MarkdownCapabilities. Der Teil pdfRotate entspricht PdfRotateCapabilities. Der Teil pdfSplit entspricht PdfSplitCapabilities. Der Teil pdfMerge entspricht PdfMergeCapabilities. Der Teil imagePdf entspricht ImagePdfCapabilities. Der Teil pdfImage entspricht PdfImageCapabilities. Der Teil video entspricht VideoCapabilities. Der Teil spreadsheet entspricht SpreadsheetCapabilities.",
+        "description": "Freies Objekt (Vertrag §4). Der Teil audio entspricht AudioCapabilities. Der Teil markdown entspricht MarkdownCapabilities. Der Teil pdfRotate entspricht PdfRotateCapabilities. Der Teil pdfSplit entspricht PdfSplitCapabilities. Der Teil pdfMerge entspricht PdfMergeCapabilities. Der Teil imagePdf entspricht ImagePdfCapabilities. Der Teil pdfImage entspricht PdfImageCapabilities. Der Teil video entspricht VideoCapabilities. Der Teil spreadsheet entspricht SpreadsheetCapabilities. Der Teil docxPdf entspricht DocxPdfCapabilities.",
         "operationId": "capabilities_api_v1_capabilities_get",
         "responses": {
           "200": {

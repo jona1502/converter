@@ -73,6 +73,8 @@ func (JobOptions) UnionVariant(tag string) any {
 		return new(VideoOptions)
 	case ToolExcelCSV:
 		return new(ExcelCsvOptions)
+	case ToolDocxPDF:
+		return new(DocxPdfOptions)
 	}
 	return nil
 }

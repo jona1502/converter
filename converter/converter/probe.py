@@ -13,7 +13,10 @@ from __future__ import annotations
 
 import io
 import platform
+import shutil
+import tempfile
 import zlib
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -27,6 +30,7 @@ from PIL import Image
 from converter.limits import Limits
 from converter.options import ExcelCsvOptions
 from converter.processing.audio import pipeline as audio
+from converter.processing.docx import pipeline as docx
 from converter.processing.images.pipeline import INPUTS, OUTPUTS, flatten, save_options
 from converter.processing.markdown.pipeline import render_pdf
 from converter.processing.pdfimage.pipeline import pixel_size
@@ -221,6 +225,33 @@ def probe_spreadsheet() -> bool:
         return False
 
 
+PROBE_TEXT = "Grüße"
+
+
+def probe_docx_pdf() -> bool:
+    """Eingebaute DOCX durch LibreOffice unter Seccomp und Landlock; Text im PDF prüfen."""
+    if not docx.available():
+        return False
+    work = Path(tempfile.mkdtemp(prefix="docx-probe-", dir=docx.TMP_DIR))
+    try:
+        source = work / "in.docx"
+        target = work / "out.pdf"
+        source.write_bytes(docx.sample_document([PROBE_TEXT]))
+        target.touch(mode=0o600, exist_ok=False)
+        details = docx.convert(source, target, Limits())
+        document = pdfium.PdfDocument(target)
+        try:
+            page = document[0]
+            text = page.get_textpage().get_text_range()
+        finally:
+            document.close()
+        return details == {"pageCount": 1} and PROBE_TEXT in text
+    except Exception:
+        return False
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def run_probe() -> dict[str, Any]:
     return {
         "protocolVersion": PROTOCOL_VERSION,
@@ -231,6 +262,7 @@ def run_probe() -> dict[str, Any]:
         "pdfImage": {"available": probe_pdf_image()},
         "video": {"available": video.probe_available()},
         "spreadsheet": {"available": probe_spreadsheet()},
+        "docxPdf": {"available": probe_docx_pdf()},
         "audio": {
             "inputFormats": [name for name in audio.INPUTS if probe_audio_input(name)],
             "outputFormats": [name for name in audio.OUTPUTS if probe_audio_output(name)],

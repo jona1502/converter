@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Laufzeitimage des privaten Konverters (Pillow/pikepdf/soundfile/openpyxl, ffmpeg) für den Go-Worker.
+# Laufzeitimage des privaten Konverters (Pillow/pikepdf/soundfile/openpyxl, ffmpeg, LibreOffice) für den Go-Worker.
 #   docker build -t mi-converter-converter:local converter
 # Tests im Linux-Container (inklusive Sandboxproben):
 #   docker build --target test -t mi-converter-converter-test:local converter
@@ -53,9 +53,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN groupadd --system --gid 10001 converter \
     && useradd --system --uid 10001 --gid 10001 --no-create-home \
        --home-dir /nonexistent --shell /usr/sbin/nologin converter
-# ffmpeg/ffprobe für video-convert; Tests laufen sonst nur mit Skip.
+# ffmpeg/ffprobe für video-convert, LibreOffice Writer und Schriften für
+# docx-pdf; Tests laufen sonst nur mit Skip.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
+       libreoffice-writer-nogui fonts-liberation2 fonts-crosextra-carlito \
+       fonts-crosextra-caladea fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build-test /opt/venv /opt/venv
 WORKDIR /app
@@ -74,9 +77,14 @@ RUN groupadd --system --gid 10001 converter \
     && useradd --system --uid 10001 --gid 10001 --no-create-home \
        --home-dir /nonexistent --shell /usr/sbin/nologin converter
 # ffmpeg/ffprobe (Debian trixie: libx264, libmp3lame, AAC) für video-convert.
+# LibreOffice Writer ohne GUI für docx-pdf, dazu metrisch kompatible Schriften
+# (Liberation: Arial/Times/Courier, Carlito: Calibri, Caladea: Cambria).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
+       libreoffice-writer-nogui fonts-liberation2 fonts-crosextra-carlito \
+       fonts-crosextra-caladea fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/* \
+    && test -x /usr/lib/libreoffice/program/soffice.bin \
     && ffmpeg -hide_banner -loglevel error -encoders > /tmp/encoders \
     && grep -q ' libx264 ' /tmp/encoders && grep -q ' libmp3lame ' /tmp/encoders \
     && grep -q ' aac ' /tmp/encoders && rm /tmp/encoders

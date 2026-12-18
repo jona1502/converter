@@ -280,9 +280,9 @@ def test_dtds_and_entities_are_rejected(tmp_path: Path, body: bytes) -> None:
 
 
 def test_dtd_split_across_chunks_is_found(tmp_path: Path) -> None:
-    from converter.processing.spreadsheet import pipeline
+    from converter.processing import ooxml
 
-    padding = b" " * (pipeline._CHUNK - 4)
+    padding = b" " * (ooxml._CHUNK - 4)
     source = _zip(
         tmp_path / "split.xlsx",
         {"[Content_Types].xml": b"<x/>", "xl/a.xml": padding + b"<!DOCTYPE x><x/>"},

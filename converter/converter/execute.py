@@ -4,6 +4,7 @@ Nur nach ``sandbox.isolate`` importieren (siehe ``cli``). Verhalten wie
 ``backend/app/worker/child.py``: Bild = ein Ergebnis; PDF = Analyse, danach
 jede Stufe aus dem Original, Teilfehler betreffen nur die jeweilige Stufe.
 Audio und Video = ein Ergebnis wie bei Bildern. Excel zu CSV = ein Ergebnis (CSV oder ZIP).
+Word zu PDF = ein Ergebnis.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from pathlib import Path
 from converter.errors import ProcessingError
 from converter.options import (
     AudioOptions,
+    DocxPdfOptions,
     ExcelCsvOptions,
     ImageOptions,
     ImagePdfOptions,
@@ -25,6 +27,7 @@ from converter.options import (
     VideoOptions,
 )
 from converter.processing.audio import pipeline as audio
+from converter.processing.docx import pipeline as docx
 from converter.processing.files import discard
 from converter.processing.imagepdf import pipeline as imagepdf
 from converter.processing.images.pipeline import convert
@@ -165,6 +168,18 @@ def run_excel_csv(request: Request, options: ExcelCsvOptions, writer: EventWrite
     writer.result(target.id, details)
 
 
+def run_docx_pdf(request: Request, writer: EventWriter) -> None:
+    """Ein Ergebnis; LibreOffice meldet keinen Fortschritt."""
+    (target,) = request.results
+    writer.progress_encode()
+    try:
+        details = docx.convert(Path(request.source), Path(target.path), request.limits)
+    except Exception as exc:
+        _failure(writer, target, exc, "encode-failed")
+        return
+    writer.result(target.id, details)
+
+
 def run_pdf(request: Request, options: PdfOptions, writer: EventWriter) -> None:
     source = Path(request.source)
     limits = request.limits
@@ -257,5 +272,7 @@ def execute(request: Request, writer: EventWriter) -> None:
         run_video(request, options, writer)
     elif isinstance(options, ExcelCsvOptions):
         run_excel_csv(request, options, writer)
+    elif isinstance(options, DocxPdfOptions):
+        run_docx_pdf(request, writer)
     elif isinstance(options, PdfOptions):
         run_pdf(request, options, writer)

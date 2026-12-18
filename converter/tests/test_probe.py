@@ -9,10 +9,12 @@ import pikepdf
 import PIL
 import soundfile as sf
 
+from converter.processing.docx import pipeline as docx
 from converter.processing.video.pipeline import find_binary
 from tests.helpers import run_cli
 
 FFMPEG = find_binary("ffmpeg") is not None and find_binary("ffprobe") is not None
+DOCX = docx.available()
 
 
 def test_cli_probe_reports_all_required_formats() -> None:
@@ -31,6 +33,8 @@ def test_cli_probe_reports_all_required_formats() -> None:
         # Nur mit installiertem ffmpeg (Image, CI); sonst ehrlich false.
         "video": {"available": FFMPEG},
         "spreadsheet": {"available": True},
+        # Nur mit LibreOffice und Landlock (Image, CI); sonst ehrlich false.
+        "docxPdf": {"available": DOCX},
         "audio": {
             "inputFormats": ["mp3", "wav", "flac", "ogg"],
             "outputFormats": ["mp3", "wav", "flac", "ogg"],

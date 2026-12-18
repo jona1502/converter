@@ -25,6 +25,8 @@ export interface Capabilities {
   video?: ApiSchemas['VideoCapabilities'];
   /** Fehlt bei älteren Servern; dann ist excel-csv nicht verfügbar. */
   spreadsheet?: ApiSchemas['SpreadsheetCapabilities'];
+  /** Fehlt bei älteren Servern; dann ist docx-pdf nicht verfügbar. */
+  docxPdf?: ApiSchemas['DocxPdfCapabilities'];
   tools?: Tool[];
 }
 const messages: Record<string, string> = {

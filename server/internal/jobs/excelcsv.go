@@ -66,6 +66,14 @@ func WorkbookFormat(originalName string) string {
 // vorhandenes [Content_Types].xml. OLE2-Dateien ergeben ErrWorkbookLegacy
 // bzw. ErrWorkbookEncrypted.
 func ValidateWorkbook(r io.ReaderAt, size, maxUncompressed int64) error {
+	return validateOOXML(r, size, maxUncompressed)
+}
+
+// validateOOXML prüft ein Office-Open-XML-Paket (XLSX, DOCX) wie
+// ValidateWorkbook; required nennt Einträge, die zusätzlich zu
+// [Content_Types].xml vorhanden sein müssen. Die Fehler gelten für Mappen und
+// Word-Dokumente gleichermaßen (ErrWorkbookLegacy = altes OLE2-Binärformat).
+func validateOOXML(r io.ReaderAt, size, maxUncompressed int64, required ...string) error {
 	head := make([]byte, 8)
 	if _, err := r.ReadAt(head, 0); err != nil {
 		return ErrWorkbookInvalid
@@ -104,8 +112,10 @@ func ValidateWorkbook(r io.ReaderAt, size, maxUncompressed int64) error {
 			return ErrWorkbookLimit
 		}
 	}
-	if !seen["[Content_Types].xml"] {
-		return ErrWorkbookInvalid
+	for _, name := range append([]string{"[Content_Types].xml"}, required...) {
+		if !seen[name] {
+			return ErrWorkbookInvalid
+		}
 	}
 	return nil
 }

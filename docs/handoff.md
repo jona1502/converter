@@ -51,4 +51,4 @@ existiert (sonst schlägt der Tote-Link-Test fehl).
 - CSP (`astro.config.mjs`): keine `style`-Attribute, auch kein React `style={{}}`;
   Worker nur als Datei über `new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })`.
 - WebKit hat kein OffscreenCanvas → Bildkern fällt dort auf den Hauptthread zurück.
-- Backend (DOCX ↔ PDF usw.) ist nicht Teil dieses Releases und wird separat geplant.
+- Backend: DOCX → PDF gibt es inzwischen (`docx-pdf`, siehe README); PDF → DOCX ist weiterhin nicht Teil dieses Releases und wird separat geplant.

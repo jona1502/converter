@@ -5,10 +5,8 @@ Läuft nur im isolierten Konverterprozess nach ``sandbox.isolate``. Ablauf:
 1. Größe und Container prüfen: OLE2 (``.xls`` oder passwortgeschützte Mappe)
    wird abgelehnt, das ZIP-Verzeichnis wird gegen Eintragszahl, deklarierte
    entpackte Größe, Verschlüsselung und Kompressionsverfahren geprüft.
-2. Jeden Eintrag gestreamt entpacken und auf DTDs prüfen. XLSX enthält nie
-   ``<!DOCTYPE``/``<!ENTITY``; damit sind Entity-Expansion und externe
-   Entitäten unabhängig vom XML-Parser ausgeschlossen. ``zipfile`` liest nie
-   mehr als die deklarierte Größe, die Summenprüfung ist daher bindend.
+2. Jeden Eintrag gestreamt entpacken und auf DTDs prüfen (``ooxml``, gemeinsam
+   mit Word zu PDF).
 3. openpyxl streamend (``read_only``), nur gespeicherte Werte (``data_only``),
    ohne VBA und externe Verknüpfungen. Formeln und Makros werden nie
    ausgewertet. Die deklarierte Blattgröße wird ignoriert; erst werden alle
@@ -26,7 +24,6 @@ import io
 import re
 import unicodedata
 import zipfile
-import zlib
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -37,28 +34,16 @@ from openpyxl import load_workbook
 from converter.errors import ProcessingError
 from converter.limits import Limits
 from converter.options import ExcelCsvOptions
+from converter.processing import ooxml
 from converter.processing.files import open_result
 
 Progress = Callable[[int, int], None]
 
-OLE_MAGIC: Final = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
-ZIP_MAGIC: Final = b"PK\x03\x04"
-# Name des Streams mit den Schlüsseldaten einer verschlüsselten OOXML-Mappe (UTF-16LE).
-ENCRYPTION_INFO: Final = "EncryptionInfo".encode("utf-16-le")
-MAX_ENTRIES: Final = 10_000
 MAX_ROWS: Final = 1_048_576
 MAX_COLUMNS: Final = 16_384
 # Gelesene Zellen inklusive leerer, formatierter Zellen dürfen das Ausgaberaster
 # höchstens um diesen Faktor übersteigen (Schutz vor aufgeblähten Zeilen).
 RAW_CELL_FACTOR: Final = 4
-CONTENT_TYPES: Final = "[Content_Types].xml"
-_DTD_MARKERS: Final = tuple(
-    marker.encode(encoding)
-    for marker in ("<!DOCTYPE", "<!ENTITY")
-    for encoding in ("utf-8", "utf-16-le", "utf-16-be")
-)
-_OVERLAP: Final = max(len(marker) for marker in _DTD_MARKERS) - 1
-_CHUNK: Final = 1 << 20
 # Fester Zeitstempel: gleiche Eingabe liefert byteidentische Archive.
 ZIP_TIME: Final = (1980, 1, 1, 0, 0, 0)
 BOM: Final = "\ufeff"
@@ -103,72 +88,13 @@ class _TextSink:
 # --- Container ------------------------------------------------------------------
 
 
-def _reject_ole(handle: BinaryIO) -> None:
-    handle.seek(0)
-    if not handle.read(len(OLE_MAGIC)).startswith(OLE_MAGIC):
-        return
-    # Verschlüsselte OOXML-Mappen sind OLE2-Container mit einem EncryptionInfo-Stream.
-    handle.seek(0)
-    if ENCRYPTION_INFO in handle.read():
-        raise ProcessingError("encrypted", "Password protected workbook")
-    raise ProcessingError("unsupported-type", "Legacy binary workbook")
-
-
-def check_archive(archive: zipfile.ZipFile, limits: Limits) -> None:
-    """Verzeichnisprüfung vor jedem Entpacken."""
-    entries = archive.infolist()
-    if len(entries) > MAX_ENTRIES:
-        raise ProcessingError("file-too-large", "Too many archive entries")
-    names: set[str] = set()
-    total = 0
-    for info in entries:
-        if info.flag_bits & 0x1:
-            raise ProcessingError("encrypted", "Encrypted archive entry")
-        if info.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}:
-            raise ProcessingError("parse-failed", "Unsupported compression")
-        if info.filename in names:
-            raise ProcessingError("parse-failed", "Duplicate archive entry")
-        names.add(info.filename)
-        total += info.file_size
-        if total > limits.spreadsheet_max_uncompressed_bytes:
-            raise ProcessingError("file-too-large", "Archive expands beyond the limit")
-    if CONTENT_TYPES not in names:
-        raise ProcessingError("parse-failed", "Not an Office Open XML package")
-
-
-def scan_entries(archive: zipfile.ZipFile) -> None:
-    """Entpackt jeden Eintrag gestreamt und lehnt DTDs ab."""
-    for info in archive.infolist():
-        if info.is_dir():
-            continue
-        tail = b""
-        with archive.open(info) as entry:
-            while chunk := entry.read(_CHUNK):
-                window = tail + chunk
-                if any(marker in window for marker in _DTD_MARKERS):
-                    raise ProcessingError("parse-failed", "Document type declarations")
-                tail = window[-_OVERLAP:]
-
-
 def _open_package(handle: BinaryIO, size: int, limits: Limits) -> None:
-    if size > limits.spreadsheet_max_input_bytes:
-        raise ProcessingError("file-too-large", "Workbook is too large")
-    _reject_ole(handle)
-    handle.seek(0)
-    if not handle.read(len(ZIP_MAGIC)).startswith(ZIP_MAGIC):
-        raise ProcessingError("parse-failed", "Not a ZIP package")
-    handle.seek(0)
-    try:
-        with zipfile.ZipFile(handle) as archive:
-            check_archive(archive, limits)
-            scan_entries(archive)
-    except ProcessingError:
-        raise
-    except (zipfile.BadZipFile, zipfile.LargeZipFile, zlib.error, EOFError, OSError) as exc:
-        raise ProcessingError("parse-failed", "Damaged ZIP package") from exc
-    except (NotImplementedError, RuntimeError, ValueError) as exc:
-        raise ProcessingError("parse-failed", "Unreadable ZIP package") from exc
-    handle.seek(0)
+    ooxml.open_package(
+        handle,
+        size,
+        max_input=limits.spreadsheet_max_input_bytes,
+        max_uncompressed=limits.spreadsheet_max_uncompressed_bytes,
+    )
 
 
 # --- Werte ----------------------------------------------------------------------
