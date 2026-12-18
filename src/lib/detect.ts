@@ -11,10 +11,11 @@ import { findPdfSignature } from './pdf/signature';
 import { detectFileKind, type FileKind } from './quickstart';
 import { sniffVideo, VIDEO_INPUT_INFO } from './video';
 import { isWorkbookHead } from './excel-csv';
+import { isDocxHead } from './docx-pdf';
 
 export interface FileDetection {
   readonly kind: FileKind | null;
-  /** Anzeigename des erkannten Formats („PNG“, „MP3“, „PDF“, „Markdown“), sonst null. */
+  /** Anzeigename des erkannten Formats („PNG“, „MP3“, „PDF“, „Markdown“, „Word“), sonst null. */
   readonly formatLabel: string | null;
   /** Endungen, die zum erkannten Format passen. */
   readonly extensions: readonly string[];
@@ -40,8 +41,9 @@ export async function detectFile(file: File): Promise<FileDetection> {
     const head = new Uint8Array(await file.slice(0, AUDIO_SNIFF_BYTES).arrayBuffer());
     const signed = detectFromHead(head);
     if (signed.kind) return signed;
-    // Eine XLSX ist ein ZIP: erst Endung und Signatur zusammen ergeben eine Arbeitsmappe.
+    // XLSX und DOCX sind ZIPs: erst Endung und Signatur zusammen ergeben eine Arbeitsmappe.
     if (isWorkbookHead(file.name, head)) return { kind: 'spreadsheet', formatLabel: 'Excel', extensions: ['xlsx', 'xlsm'] };
+    if (isDocxHead(file.name, head)) return { kind: 'document', formatLabel: 'Word', extensions: ['docx'] };
   } catch {
     return NONE;
   }

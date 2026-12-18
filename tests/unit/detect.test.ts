@@ -32,6 +32,13 @@ describe('Formaterkennung', () => {
     expect(await detectFile(make(zip, 'Umsatz.xlsx'))).toMatchObject({ kind: 'spreadsheet', formatLabel: 'Excel', extensions: ['xlsx', 'xlsm'] });
     expect((await detectFile(make(zip, 'archiv.zip'))).kind).toBeNull();
   });
+
+  it('erkennt Word-Dokumente an Endung .docx und ZIP-Signatur', async () => {
+    const zip = Uint8Array.of(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00);
+    expect(await detectFile(make(zip, 'Bericht.docx'))).toMatchObject({ kind: 'document', formatLabel: 'Word', extensions: ['docx'] });
+    expect((await detectFile(make('Hallo', 'Bericht.docx'))).kind).toBeNull();
+    expect((await detectFile(make(Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1), 'alt.doc'))).kind).toBeNull();
+  });
 });
 
 describe('Endungshinweis', () => {

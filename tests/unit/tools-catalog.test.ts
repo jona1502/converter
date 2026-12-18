@@ -17,7 +17,7 @@ describe('Werkzeugkatalog nach Aktion', () => {
   });
 
   it('ordnet Audio unter Konvertieren und PDF unter Komprimieren', () => {
-    expect(titlesOf('convert')).toEqual(['Bilder konvertieren', 'Markdown zu PDF', 'Bild zu PDF', 'PDF zu Bild', 'Audio konvertieren', 'Video konvertieren', 'Excel zu CSV']);
+    expect(titlesOf('convert')).toEqual(['Bilder konvertieren', 'Markdown zu PDF', 'Bild zu PDF', 'Word zu PDF', 'PDF zu Bild', 'Audio konvertieren', 'Video konvertieren', 'Excel zu CSV']);
     expect(titlesOf('compress')).toEqual(['Bilder komprimieren', 'PDF komprimieren']);
     expect(titlesOf('resize')).toEqual(['Bilder skalieren']);
     expect(titlesOf('rotate')).toEqual(['PDF drehen']);
@@ -31,6 +31,11 @@ describe('Werkzeugkatalog nach Aktion', () => {
 
   it('führt Bild zu PDF unter /pdf/aus-bildern', () => {
     expect(getTool('image-pdf')).toMatchObject({ title: 'Bild zu PDF', href: '/pdf/aus-bildern', category: 'pdf' });
+  });
+
+  it('führt Word zu PDF in der Kategorie PDF unter /pdf/aus-word', () => {
+    expect(getTool('docx-pdf')).toMatchObject({ title: 'Word zu PDF', href: '/pdf/aus-word', category: 'pdf', operation: 'konvertieren', action: 'convert', available: true });
+    expect(availableToolsByCategory.find((group) => group.category.id === 'pdf')?.tools.map((tool) => tool.id)).toContain('docx-pdf');
   });
 
   it('führt Excel zu CSV in der eigenen Kategorie Daten unter /daten/excel-csv', () => {

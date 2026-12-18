@@ -61,6 +61,15 @@ describe('Typerkennung', () => {
     expect(await detectFileKind(file(Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1), 'alt.xls'))).toBeNull();
   });
 
+  it('erkennt Word-Dokumente nur an Endung .docx und ZIP-Signatur zusammen', async () => {
+    const zip = Uint8Array.of(0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00);
+    expect(await detectFileKind(file(zip, 'Bericht.docx'))).toBe('document');
+    expect(await detectFileKind(file(zip, 'BERICHT.DOCX'))).toBe('document');
+    expect(await detectFileKind(file('Hallo', 'text.docx'))).toBeNull();
+    expect(await detectFileKind(file(Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1), 'alt.doc'))).toBeNull();
+    expect(await detectFileKind(file(Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1), 'geheim.docx'))).toBeNull();
+  });
+
   it('meldet Unbekanntes und leere Dateien als null', async () => {
     expect(detectKindFromHead(ascii('Hallo Welt'))).toBeNull();
     expect(await detectFileKind(file('Hallo Welt', 'notiz.txt'))).toBeNull();
@@ -86,6 +95,12 @@ describe('Aktionen je Typ', () => {
   it('bietet für Excel ausschließlich Excel zu CSV', () => {
     expect(ids('spreadsheet')).toEqual(['excel-csv']);
     expect(toolsForKind('spreadsheet').map(actionLabel)).toEqual(['Konvertieren']);
+  });
+
+  it('bietet für Word ausschließlich Word zu PDF und Word zu PDF nie für eine PDF', () => {
+    expect(ids('document')).toEqual(['docx-pdf']);
+    expect(toolsForKind('document').map(actionLabel)).toEqual(['Konvertieren']);
+    for (const kind of ['image', 'pdf', 'audio', 'video', 'markdown', 'spreadsheet'] as const) expect(ids(kind)).not.toContain('docx-pdf');
   });
 
   it('bietet für Bilder Konvertieren, Komprimieren und Skalieren', () => {

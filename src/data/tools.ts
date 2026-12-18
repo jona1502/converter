@@ -173,6 +173,17 @@ export const TOOLS: readonly Tool[] = [
     available: true,
   },
   {
+    id: 'docx-pdf',
+    title: 'Word zu PDF',
+    description: 'Word-Dokumente (.docx) als PDF ausgeben; Seitengröße und Ränder stammen aus dem Dokument.',
+    lead: 'Wandeln Sie ein Word-Dokument in eine PDF um; Seitengröße und Ränder stammen aus dem Dokument, das Layout kann leicht von Microsoft Word abweichen.',
+    href: '/pdf/aus-word',
+    category: 'pdf',
+    operation: 'konvertieren',
+    action: 'convert',
+    available: true,
+  },
+  {
     id: 'pdf-zu-bild',
     title: 'PDF zu Bild',
     description: 'Seiten einer PDF als PNG, JPEG oder WebP rendern; mehrere Seiten als ZIP.',

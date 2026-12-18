@@ -1,0 +1,7 @@
+---
+import ToolPage from '../../components/site/ToolPage.astro';
+import DocxPdfConverter from '../../components/tools/DocxPdfConverter';
+---
+<ToolPage toolId="docx-pdf" description="Word-Dokumente (.docx) nach ausdrücklichem Start als PDF ausgeben. Seitengröße und Ränder stammen aus dem Dokument; Makros und verknüpfte Dateien werden nicht geladen.">
+  <DocxPdfConverter client:load />
+</ToolPage>
