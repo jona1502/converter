@@ -102,6 +102,7 @@ type session struct {
 	pdfImage  bool
 	video     bool
 	excelCsv  bool
+	docxPdf   bool
 	onEvent   func(Event) error
 	analysis  bool
 	next      int // Index des nächsten offenen Ergebnisses
@@ -204,6 +205,8 @@ func (s *session) handle(data []byte) error {
 			details, err = ValidateVideoDetails(o["details"], s.req.Limits)
 		case s.excelCsv:
 			details, err = ValidateExcelCsvDetails(o["details"], s.req.Limits)
+		case s.docxPdf:
+			details, err = ValidateDocxPdfDetails(o["details"], s.req.Limits)
 		case s.audio:
 			details, err = ValidateAudioDetails(o["details"], s.req.Limits)
 		default:
@@ -231,6 +234,8 @@ func (s *session) handle(data []byte) error {
 			limit = s.req.Limits.VideoMaxOutputBytes
 		case s.excelCsv:
 			limit = s.req.Limits.SpreadsheetMaxOutputBytes
+		case s.docxPdf:
+			limit = s.req.Limits.DocxMaxOutputBytes
 		}
 		size, err := CheckResult(t.Path, limit)
 		s.finish(t)
@@ -341,7 +346,7 @@ func (r *Runner) Run(ctx context.Context, req Request, onEvent func(Event) error
 	if err != nil {
 		return Outcome{}, err
 	}
-	s := &session{req: req, pdf: req.isPDF(), audio: req.isAudio(), markdown: req.isMarkdown(), rotate: req.isRotate(), split: req.isSplit(), merge: req.isPdfMerge(), imagePdf: req.isImagePdf(), pdfImage: req.isPDFImage(), video: req.isVideo(), excelCsv: req.isExcelCsv(), onEvent: onEvent}
+	s := &session{req: req, pdf: req.isPDF(), audio: req.isAudio(), markdown: req.isMarkdown(), rotate: req.isRotate(), split: req.isSplit(), merge: req.isPdfMerge(), imagePdf: req.isImagePdf(), pdfImage: req.isPDFImage(), video: req.isVideo(), excelCsv: req.isExcelCsv(), docxPdf: req.isDocxPdf(), onEvent: onEvent}
 	res, err := r.execute(ctx, "run", payload, req.Timeout, s.handle)
 	if err != nil {
 		return Outcome{}, err

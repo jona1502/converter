@@ -31,13 +31,16 @@ type RuntimeConfig struct {
 	VideoMaxOutputBytes     int64 // 1_073_741_824, Arbeitsreserve je Videoauftrag
 	// SpreadsheetMaxOutputBytes: 104_857_600, Arbeitsreserve je Excel-zu-CSV-Auftrag.
 	SpreadsheetMaxOutputBytes int64
-	StorageBudgetBytes        int64         // 5_000_000_000
-	Lease                     time.Duration // 30 s (LEASE_SECONDS)
-	HeartbeatInterval         time.Duration // 2 s (runner.py)
-	ImageTimeout              time.Duration // 120 s
-	PDFTimeout                time.Duration // 300 s
-	AudioTimeout              time.Duration // 300 s
-	VideoTimeout              time.Duration // 600 s
+	// DocxMaxOutputBytes: 52_428_800, Arbeitsreserve je Word-zu-PDF-Auftrag.
+	DocxMaxOutputBytes int64
+	StorageBudgetBytes int64         // 5_000_000_000
+	Lease              time.Duration // 30 s (LEASE_SECONDS)
+	HeartbeatInterval  time.Duration // 2 s (runner.py)
+	ImageTimeout       time.Duration // 120 s
+	PDFTimeout         time.Duration // 300 s
+	AudioTimeout       time.Duration // 300 s
+	VideoTimeout       time.Duration // 600 s
+	DocxTimeout        time.Duration // 180 s
 }
 
 // DefaultRuntimeConfig entspricht den Python-Defaults.
@@ -49,6 +52,7 @@ func DefaultRuntimeConfig() RuntimeConfig {
 		AudioMaxOutputBytes:       419_430_400,
 		VideoMaxOutputBytes:       1_073_741_824,
 		SpreadsheetMaxOutputBytes: 104_857_600,
+		DocxMaxOutputBytes:        52_428_800,
 		StorageBudgetBytes:        5_000_000_000,
 		Lease:                     30 * time.Second,
 		HeartbeatInterval:         2 * time.Second,
@@ -56,6 +60,7 @@ func DefaultRuntimeConfig() RuntimeConfig {
 		PDFTimeout:                300 * time.Second,
 		AudioTimeout:              300 * time.Second,
 		VideoTimeout:              600 * time.Second,
+		DocxTimeout:               180 * time.Second,
 	}
 }
 
@@ -81,6 +86,12 @@ func (c RuntimeConfig) withDefaults() RuntimeConfig {
 	}
 	if c.VideoTimeout <= 0 {
 		c.VideoTimeout = d.VideoTimeout
+	}
+	if c.DocxMaxOutputBytes <= 0 {
+		c.DocxMaxOutputBytes = d.DocxMaxOutputBytes
+	}
+	if c.DocxTimeout <= 0 {
+		c.DocxTimeout = d.DocxTimeout
 	}
 	if c.SpreadsheetMaxOutputBytes <= 0 {
 		c.SpreadsheetMaxOutputBytes = d.SpreadsheetMaxOutputBytes
@@ -109,7 +120,7 @@ func (c RuntimeConfig) withDefaults() RuntimeConfig {
 // staleGrace: stale_attempts.reap_after = now + max(Timeouts) + 10 s
 // (runtime.retire_attempt), damit ein verwaister Kindprozess sicher beendet ist.
 func (c RuntimeConfig) staleGrace() time.Duration {
-	return max(c.ImageTimeout, c.PDFTimeout, c.AudioTimeout, c.MarkdownTimeout, c.VideoTimeout) + 10*time.Second
+	return max(c.ImageTimeout, c.PDFTimeout, c.AudioTimeout, c.MarkdownTimeout, c.VideoTimeout, c.DocxTimeout) + 10*time.Second
 }
 
 // Runtime führt die Datenbankübergänge eines Workers aus.
@@ -263,6 +274,10 @@ func (rt *Runtime) claimJob(ctx context.Context, tx pgx.Tx, jobID [16]byte) (*Ta
 	if tool == "excel-csv" {
 		// Ein Ergebnis (CSV oder ZIP), begrenzt durch die Excel-Ausgabegrenze.
 		working = rt.cfg.SpreadsheetMaxOutputBytes
+	}
+	if tool == "docx-pdf" {
+		// Ein PDF, begrenzt durch die Word-Ausgabegrenze.
+		working = rt.cfg.DocxMaxOutputBytes
 	}
 	if tool == "pdf-merge" {
 		// Ein Ergebnis, begrenzt durch die Eingabegrenze des Prozesses (< Gesamtbudget).
@@ -462,7 +477,7 @@ func (rt *Runtime) PublishResult(ctx context.Context, t *Task, resultID [16]byte
 	}
 	var width, height *int64
 	// Nur Bilder haben Abmessungen; Audio und PDF lassen input_width/height NULL.
-	if t.Tool != "pdf-compress" && t.Tool != "audio-convert" && t.Tool != "markdown-pdf" && t.Tool != "pdf-rotate" && t.Tool != "pdf-split" && t.Tool != "pdf-merge" && t.Tool != "image-pdf" && t.Tool != "pdf-to-image" && t.Tool != "video-convert" && t.Tool != "excel-csv" {
+	if t.Tool != "pdf-compress" && t.Tool != "audio-convert" && t.Tool != "markdown-pdf" && t.Tool != "pdf-rotate" && t.Tool != "pdf-split" && t.Tool != "pdf-merge" && t.Tool != "image-pdf" && t.Tool != "pdf-to-image" && t.Tool != "video-convert" && t.Tool != "excel-csv" && t.Tool != "docx-pdf" {
 		var err error
 		if width, height, err = sourceSize(details); err != nil {
 			return false, err

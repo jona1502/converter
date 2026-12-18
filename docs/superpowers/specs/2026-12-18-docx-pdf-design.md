@@ -13,7 +13,7 @@ Neues Werkzeug `docx-pdf` („Word zu PDF“) unter `/pdf/aus-word` in der Katal
 
 ## Optionen
 
-`{"tool":"docx-pdf"}`, keine weiteren Felder; unbekannte Felder weist die API mit `invalid-options` zurück.
+`{"tool":"docx-pdf"}`, keine weiteren Felder; unbekannte Felder lehnt die strikte Dekodierung der API ab (`422 invalid-request`, Feldcode `unknown-field`), wie bei allen Werkzeugen.
 
 Ergebnis: eine PDF (`application/pdf`, `<Stamm>.pdf`), Fallback-Stamm `dokument`. Details: `{ "pageCount": <n> }`. Fortschritt: nur `encode` ohne Zähler (LibreOffice meldet keinen Fortschritt).
 

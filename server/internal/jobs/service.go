@@ -257,6 +257,9 @@ func (u Upload) resultRows(originalName string) ([]resultRow, error) {
 		row, err := excelCsvRow(originalName, u.Options)
 		return []resultRow{row}, err
 	}
+	if u.Tool == "docx-pdf" {
+		return []resultRow{{ordinal: 0, mime: PDFMIME, name: DocxPdfDownloadName(originalName)}}, nil
+	}
 	if u.Tool == "markdown-pdf" {
 		return []resultRow{{ordinal: 0, mime: PDFMIME, name: CleanBase(originalName, PDFFallbackBase) + ".pdf"}}, nil
 	}

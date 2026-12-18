@@ -79,6 +79,8 @@ services:
   worker:
     <<: *service
     image: ghcr.io/jona1502/converter-worker:${IMAGE_TAG:-latest}
+    # docx-pdf: LibreOffice-Arbeitsverzeichnis unter /tmp (zählt gegen mem_limit).
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=192m"]
     mem_limit: 1536m
     cpus: 2
     stop_grace_period: 35s

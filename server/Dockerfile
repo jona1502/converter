@@ -45,11 +45,15 @@ RUN groupadd --system --gid 10001 converter \
     && useradd --system --uid 10001 --gid 10001 --no-create-home \
        --home-dir /nonexistent --shell /usr/sbin/nologin converter \
     && install -d -o 10001 -g 10001 -m 0700 /data/storage
-# ffmpeg/ffprobe für video-convert (Debian trixie: libx264, libmp3lame, AAC).
+# ffmpeg/ffprobe für video-convert (Debian trixie: libx264, libmp3lame, AAC),
+# LibreOffice Writer ohne GUI und metrisch kompatible Schriften für docx-pdf.
 # Der Konverter startet sie als Kindprozesse innerhalb seiner Sandbox.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
+       libreoffice-writer-nogui fonts-liberation2 fonts-crosextra-carlito \
+       fonts-crosextra-caladea fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/* \
+    && test -x /usr/lib/libreoffice/program/soffice.bin \
     && ffmpeg -hide_banner -loglevel error -encoders > /tmp/encoders \
     && grep -q ' libx264 ' /tmp/encoders && grep -q ' libmp3lame ' /tmp/encoders \
     && grep -q ' aac ' /tmp/encoders && rm /tmp/encoders

@@ -89,6 +89,10 @@ type Limits struct {
 	VideoMaxDurationSeconds         int64 `json:"videoMaxDurationSeconds"`
 	VideoMaxEdge                    int64 `json:"videoMaxEdge"`
 	VideoMaxOutputBytes             int64 `json:"videoMaxOutputBytes"`
+	DocxMaxInputBytes               int64 `json:"docxMaxInputBytes"`
+	DocxMaxUncompressedBytes        int64 `json:"docxMaxUncompressedBytes"`
+	DocxMaxOutputBytes              int64 `json:"docxMaxOutputBytes"`
+	DocxMaxPages                    int64 `json:"docxMaxPages"`
 }
 
 // DefaultLimits entspricht den Startwerten aus Vertrag §6.
@@ -115,6 +119,8 @@ func DefaultLimits() Limits {
 		VideoMaxDurationSeconds: 1800,
 		VideoMaxEdge:            4096,
 		VideoMaxOutputBytes:     1_073_741_824,
+		DocxMaxInputBytes:       20_971_520, DocxMaxUncompressedBytes: 209_715_200,
+		DocxMaxOutputBytes: 52_428_800, DocxMaxPages: 500,
 	}
 }
 
@@ -130,6 +136,7 @@ func (l Limits) valid() bool {
 		l.AudioMaxInputBytes, l.AudioMaxDurationSeconds, l.AudioMaxChannels,
 		l.AudioMaxSampleRate, l.AudioMaxOutputBytes,
 		l.VideoMaxInputBytes, l.VideoMaxDurationSeconds, l.VideoMaxEdge, l.VideoMaxOutputBytes,
+		l.DocxMaxInputBytes, l.DocxMaxUncompressedBytes, l.DocxMaxOutputBytes, l.DocxMaxPages,
 	} {
 		if v < 1 || v > maxJSONInt {
 			return false

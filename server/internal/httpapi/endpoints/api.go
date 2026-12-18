@@ -356,6 +356,10 @@ func (a *API) capabilities(w http.ResponseWriter, r *http.Request) error {
 	if !out.Spreadsheet.Available {
 		out.Tools = slices.DeleteFunc(out.Tools, func(tool apitypes.Tool) bool { return tool == apitypes.ToolExcelCSV })
 	}
+	out.DocxPdf = a.docxPdfCapabilities(report)
+	if !out.DocxPdf.Available {
+		out.Tools = slices.DeleteFunc(out.Tools, func(tool apitypes.Tool) bool { return tool == apitypes.ToolDocxPDF })
+	}
 	audioIn, audioOut := report.AudioFormats()
 	for _, f := range audioIn {
 		out.Audio.InputFormats = append(out.Audio.InputFormats, apitypes.AudioFormat(f))
@@ -494,6 +498,11 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
+	if opts.tool == "docx-pdf" {
+		if err := a.requireDocxPdf(); err != nil {
+			return err
+		}
+	}
 	part, err = multipart.NextPart()
 	if err != nil {
 		return httpapi.NewError(422, apitypes.CodeMissingFile, "Genau eine Datei erwartet.")
@@ -524,6 +533,8 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		limit = a.cfg.VideoMaxInputBytes
 	case "excel-csv":
 		limit = a.cfg.SpreadsheetMaxInputBytes
+	case "docx-pdf":
+		limit = a.cfg.DocxMaxInputBytes
 	}
 	hash := sha256.New()
 	var sink io.Writer = hash
@@ -599,6 +610,10 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 			if format, err = a.checkWorkbookUpload(file, size, originalName); err != nil {
 				return err
 			}
+		case "docx-pdf":
+			if format, err = a.checkDocumentUpload(file, size, originalName); err != nil {
+				return err
+			}
 		case "pdf-compress", "pdf-rotate", "pdf-split", "pdf-to-image":
 			if !jobs.IsPDF(head) {
 				return httpapi.NewError(415, apitypes.CodeNotPDF, "Keine erkennbare PDF.")
@@ -640,7 +655,7 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 			if _, ok := jobs.VideoMIME[output]; !ok {
 				return invalidOptions()
 			}
-		} else if opts.tool != "pdf-compress" && opts.tool != "markdown-pdf" && opts.tool != "pdf-to-image" && opts.tool != "pdf-rotate" && opts.tool != "pdf-split" && opts.tool != "image-pdf" && opts.tool != "excel-csv" {
+		} else if opts.tool != "pdf-compress" && opts.tool != "markdown-pdf" && opts.tool != "pdf-to-image" && opts.tool != "pdf-rotate" && opts.tool != "pdf-split" && opts.tool != "image-pdf" && opts.tool != "excel-csv" && opts.tool != "docx-pdf" {
 			if _, ok := jobs.OutputMIME[output]; !ok {
 				return httpapi.NewError(422, apitypes.CodeOriginalFormatUnsupported, "Originalformat nicht erzeugbar.")
 			}

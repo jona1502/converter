@@ -58,6 +58,9 @@ func parseOptions(raw []byte) (options, error) {
 	if video, ok := input.Video(); ok {
 		return parseVideoOptions(video)
 	}
+	if docx, ok := input.DocxPdf(); ok {
+		return parseDocxPdfOptions(docx)
+	}
 	if excelCsv, ok := input.ExcelCsv(); ok {
 		return parseExcelCsvOptions(excelCsv)
 	}

@@ -198,6 +198,7 @@ type Capabilities struct {
 	PdfImage    PdfImageCapabilities    `json:"pdfImage"`
 	Video       VideoCapabilities       `json:"video"`
 	Spreadsheet SpreadsheetCapabilities `json:"spreadsheet"`
+	DocxPdf     DocxPdfCapabilities     `json:"docxPdf"`
 }
 
 // AudioDetails: details eines audio-convert-Ergebnisses (OpenAPI-Komponente

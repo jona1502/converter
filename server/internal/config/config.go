@@ -76,39 +76,46 @@ type Config struct {
 	SpreadsheetMaxCells             int64
 	SpreadsheetMaxSheets            int64
 	SpreadsheetMaxOutputBytes       int64
-	AudioMaxInputBytes              int64
-	AudioMaxDurationSeconds         int64
-	AudioMaxChannels                int64
-	AudioMaxSampleRate              int64
-	AudioMaxOutputBytes             int64
-	VideoMaxInputBytes              int64
-	VideoMaxDurationSeconds         int64
-	VideoMaxEdge                    int64
-	VideoMaxOutputBytes             int64
-	VideoMemoryBytes                int64
-	JobTTL                          time.Duration
-	JobMaxAttempts                  int
-	SessionTTL                      time.Duration
-	SessionMaxActiveJobs            int
-	GlobalMaxActiveJobs             int
-	SessionCreatesPerMinute         int
-	IPCreatesPerMinute              int
-	SessionReplaysPerMinute         int
-	SessionNewPerMinute             int
-	ImageTimeout                    time.Duration
-	PdfTimeout                      time.Duration
-	AudioTimeout                    time.Duration
-	VideoTimeout                    time.Duration
-	MarkdownTimeout                 time.Duration
-	StorageBudgetBytes              int64
-	CleanupInterval                 time.Duration
-	DownloadMax                     time.Duration
-	DeleteAfterDownload             bool
-	PhysicalDeleteMax               time.Duration
-	UploadConcurrency               int
-	WorkerConcurrency               int
-	UploadMax                       time.Duration
-	developmentSecretKeyOnly        Secret
+	// Word zu PDF (docx-pdf), siehe docs/superpowers/specs/2026-12-18-docx-pdf-design.md.
+	DocxMaxInputBytes        int64
+	DocxMaxUncompressedBytes int64
+	DocxMaxOutputBytes       int64
+	DocxMaxPages             int64
+	DocxMemoryBytes          int64
+	AudioMaxInputBytes       int64
+	AudioMaxDurationSeconds  int64
+	AudioMaxChannels         int64
+	AudioMaxSampleRate       int64
+	AudioMaxOutputBytes      int64
+	VideoMaxInputBytes       int64
+	VideoMaxDurationSeconds  int64
+	VideoMaxEdge             int64
+	VideoMaxOutputBytes      int64
+	VideoMemoryBytes         int64
+	JobTTL                   time.Duration
+	JobMaxAttempts           int
+	SessionTTL               time.Duration
+	SessionMaxActiveJobs     int
+	GlobalMaxActiveJobs      int
+	SessionCreatesPerMinute  int
+	IPCreatesPerMinute       int
+	SessionReplaysPerMinute  int
+	SessionNewPerMinute      int
+	ImageTimeout             time.Duration
+	PdfTimeout               time.Duration
+	AudioTimeout             time.Duration
+	VideoTimeout             time.Duration
+	DocxTimeout              time.Duration
+	MarkdownTimeout          time.Duration
+	StorageBudgetBytes       int64
+	CleanupInterval          time.Duration
+	DownloadMax              time.Duration
+	DeleteAfterDownload      bool
+	PhysicalDeleteMax        time.Duration
+	UploadConcurrency        int
+	WorkerConcurrency        int
+	UploadMax                time.Duration
+	developmentSecretKeyOnly Secret
 }
 
 // Error sammelt alle Konfigurationsfehler. Enthält nur Variablennamen und
@@ -165,6 +172,12 @@ func Load(lookup LookupFunc) (*Config, error) {
 	c.SpreadsheetMaxCells = p.positive("SPREADSHEET_MAX_CELLS", 1_000_000)
 	c.SpreadsheetMaxSheets = p.positive("SPREADSHEET_MAX_SHEETS", 100)
 	c.SpreadsheetMaxOutputBytes = p.positive("SPREADSHEET_MAX_OUTPUT_BYTES", 104_857_600)
+	c.DocxMaxInputBytes = p.positive("DOCX_MAX_INPUT_BYTES", 20_971_520)
+	c.DocxMaxUncompressedBytes = p.positive("DOCX_MAX_UNCOMPRESSED_BYTES", 209_715_200)
+	c.DocxMaxOutputBytes = p.positive("DOCX_MAX_OUTPUT_BYTES", 52_428_800)
+	c.DocxMaxPages = p.positive("DOCX_MAX_PAGES", 500)
+	// RLIMIT_AS je Prozess (Konverter und soffice.bin).
+	c.DocxMemoryBytes = p.positive("DOCX_MEMORY_BYTES", 2_147_483_648)
 	c.AudioMaxInputBytes = p.positive("AUDIO_MAX_INPUT_BYTES", 104_857_600)
 	c.AudioMaxDurationSeconds = p.positive("AUDIO_MAX_DURATION_SECONDS", 1800)
 	c.AudioMaxChannels = p.positive("AUDIO_MAX_CHANNELS", 8)
@@ -192,6 +205,7 @@ func Load(lookup LookupFunc) (*Config, error) {
 	c.PdfTimeout = p.seconds("PDF_TIMEOUT_SECONDS", 300)
 	c.AudioTimeout = p.seconds("AUDIO_TIMEOUT_SECONDS", 300)
 	c.VideoTimeout = p.seconds("VIDEO_TIMEOUT_SECONDS", 600)
+	c.DocxTimeout = p.seconds("DOCX_TIMEOUT_SECONDS", 180)
 
 	c.StorageBudgetBytes = p.positive("STORAGE_BUDGET_BYTES", 5_000_000_000)
 	c.CleanupInterval = p.seconds("CLEANUP_INTERVAL_SECONDS", 60)
@@ -229,7 +243,7 @@ func (c *Config) crossChecks() []string {
 	}
 	need := max(c.DownloadMax, c.ImageTimeout+c.CleanupInterval, c.PdfTimeout+c.CleanupInterval,
 		c.AudioTimeout+c.CleanupInterval, c.MarkdownTimeout+c.CleanupInterval,
-		c.VideoTimeout+c.CleanupInterval) +
+		c.VideoTimeout+c.CleanupInterval, c.DocxTimeout+c.CleanupInterval) +
 		c.CleanupInterval + 10*time.Second
 	if c.PhysicalDeleteMax < need {
 		problems = append(problems, Prefix+"PHYSICAL_DELETE_MAX_SECONDS muss Download, Parser-Zeitlimit und Cleanup-Karenz abdecken")
@@ -269,7 +283,7 @@ func (c *Config) IsProduction() bool { return c.Environment == Production }
 
 // MaxUploadInputBytes: größte Eingabe über alle Werkzeuge.
 func (c *Config) MaxUploadInputBytes() int64 {
-	return max(c.ImageMaxInputBytes, c.PdfMaxInputBytes, c.AudioMaxInputBytes, c.MarkdownMaxInputBytes, c.ImagePdfMaxInputBytes, c.VideoMaxInputBytes, c.SpreadsheetMaxInputBytes)
+	return max(c.ImageMaxInputBytes, c.PdfMaxInputBytes, c.AudioMaxInputBytes, c.MarkdownMaxInputBytes, c.ImagePdfMaxInputBytes, c.VideoMaxInputBytes, c.SpreadsheetMaxInputBytes, c.DocxMaxInputBytes)
 }
 
 // SlogLevel bildet LogLevel auf log/slog ab.

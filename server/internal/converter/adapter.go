@@ -43,6 +43,8 @@ func (p *Processor) request(task jobs.Task) (Request, error) {
 		SpreadsheetMaxOutputBytes: c.SpreadsheetMaxOutputBytes,
 		VideoMaxInputBytes:        c.VideoMaxInputBytes, VideoMaxDurationSeconds: c.VideoMaxDurationSeconds,
 		VideoMaxEdge: c.VideoMaxEdge, VideoMaxOutputBytes: c.VideoMaxOutputBytes,
+		DocxMaxInputBytes: c.DocxMaxInputBytes, DocxMaxUncompressedBytes: c.DocxMaxUncompressedBytes,
+		DocxMaxOutputBytes: c.DocxMaxOutputBytes, DocxMaxPages: c.DocxMaxPages,
 	}
 	if limits.VideoMaxInputBytes == 0 {
 		defaults := DefaultLimits()
@@ -68,6 +70,7 @@ func (p *Processor) request(task jobs.Task) (Request, error) {
 		limits.PdfRenderMaxPages = 100
 	}
 	defaultSpreadsheetLimits(&limits)
+	defaultDocxLimits(&limits)
 	req := Request{Source: task.InputPath, Options: task.Options, Limits: limits,
 		MemoryBytes: 1 << 30, Timeout: c.ImageTimeout, OutputLimit: c.ImageMaxOutputBytes}
 	for _, target := range task.Results {
@@ -117,6 +120,19 @@ func (p *Processor) request(task jobs.Task) (Request, error) {
 	if task.Tool == "excel-csv" {
 		// Ein Ergebnis (CSV oder ZIP); Laufzeit wie Bilder (Standard).
 		req.OutputLimit = limits.SpreadsheetMaxOutputBytes
+	}
+	if task.Tool == "docx-pdf" {
+		// soffice.bin erbt RLIMIT_AS/CPU/FSIZE des Konverters; eigene Zeit und
+		// mehr Adressraum als die übrigen Parser (Design: Sicherheit, Prozess).
+		req.Timeout = c.DocxTimeout
+		req.OutputLimit = limits.DocxMaxOutputBytes
+		req.MemoryBytes = c.DocxMemoryBytes
+		if req.Timeout <= 0 {
+			req.Timeout = 180 * time.Second
+		}
+		if req.MemoryBytes <= 0 {
+			req.MemoryBytes = 2 << 30
+		}
 	}
 	if task.Tool == "audio-convert" {
 		req.Timeout = c.AudioTimeout

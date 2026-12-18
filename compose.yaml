@@ -64,6 +64,9 @@ services:
     <<: *service
     build: {context: ., dockerfile: server/Dockerfile, target: worker}
     image: mi-converter-go-worker:local
+    # docx-pdf: LibreOffice-Arbeitsverzeichnis (Eingabe 20 MiB, PDF 50 MiB, Profil)
+    # liegt unter /tmp; tmpfs zählt gegen mem_limit.
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=192m"]
     mem_limit: 1536m
     cpus: 2
     stop_grace_period: 35s
