@@ -293,8 +293,6 @@ def _page_count(pdf: Path, limits: Limits) -> int:
 
 
 def convert(source: Path, target: Path, limits: Limits) -> dict[str, Any]:
-    if not SOFFICE.is_file():
-        raise ProcessingError("encode-failed", "LibreOffice is not installed")
     with source.open("rb") as handle:
         size = os.fstat(handle.fileno()).st_size
         ooxml.open_package(
@@ -304,6 +302,9 @@ def convert(source: Path, target: Path, limits: Limits) -> dict[str, Any]:
             max_uncompressed=limits.docx_max_uncompressed_bytes,
             required=(DOCUMENT_PART,),
         )
+        # Erst nach der Paketprüfung: ungültige Eingaben behalten ihren Code.
+        if not SOFFICE.is_file():
+            raise ProcessingError("encode-failed", "LibreOffice is not installed")
         remove_stale_workdirs()
         work = Path(tempfile.mkdtemp(prefix=f"{WORK_PREFIX}{os.getpid()}-", dir=TMP_DIR))
         try:
