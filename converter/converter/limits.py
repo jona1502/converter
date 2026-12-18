@@ -44,6 +44,10 @@ class Limits:
     spreadsheet_max_cells: int = 1_000_000
     spreadsheet_max_sheets: int = 100
     spreadsheet_max_output_bytes: int = 104_857_600
+    docx_max_input_bytes: int = 20_971_520
+    docx_max_uncompressed_bytes: int = 209_715_200
+    docx_max_output_bytes: int = 52_428_800
+    docx_max_pages: int = 500
 
 
 def _camel(name: str) -> str:
@@ -59,7 +63,7 @@ def parse_limits(value: object) -> Limits:
     optional = {
         name
         for name in FIELDS
-        if name.startswith(("markdown", "imagePdf", "pdfRender", "video", "spreadsheet"))
+        if name.startswith(("markdown", "imagePdf", "pdfRender", "video", "spreadsheet", "docx"))
     }
     raw = v.obj(
         value, required=FIELDS.keys() - optional, optional=optional, code=CODE, where="limits"

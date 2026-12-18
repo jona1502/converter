@@ -16,6 +16,7 @@ import sys
 from typing import IO, Final
 
 from converter.errors import ProcessingError, ProtocolError
+from converter.options import DocxPdfOptions
 from converter.protocol import MAX_REQUEST_BYTES, EventWriter, encode_event, parse_request
 from converter.sandbox import isolate
 
@@ -64,7 +65,14 @@ def run(stdin: IO[bytes], stdout: IO[bytes]) -> int:
     except Exception:
         return _fatal(writer, "protocol-error")
     try:
-        isolate(request.memory, request.timeout, request.output_limit)
+        # LibreOffice braucht eine lokale Instanz-Pipe (socket(AF_UNIX));
+        # alle anderen Werkzeuge behalten den vollständigen Filter.
+        isolate(
+            request.memory,
+            request.timeout,
+            request.output_limit,
+            local_sockets=isinstance(request.options, DocxPdfOptions),
+        )
     except Exception:
         return _fatal(writer, "sandbox-failed")
     try:
@@ -84,7 +92,8 @@ def run(stdin: IO[bytes], stdout: IO[bytes]) -> int:
 
 def probe(stdout: IO[bytes]) -> int:
     try:
-        isolate(PROBE_MEMORY, PROBE_TIMEOUT, PROBE_OUTPUT)
+        # Die Probe startet LibreOffice mit einer eingebauten Fixture.
+        isolate(PROBE_MEMORY, PROBE_TIMEOUT, PROBE_OUTPUT, local_sockets=True)
     except Exception:
         return _fatal(EventWriter(stdout), "sandbox-failed")
     try:
